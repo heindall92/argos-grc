@@ -1,5 +1,33 @@
 # Cambios
 
+## 1.5.0 · diciembre de 2026
+
+### Se podía aprobar sin saber
+
+- **La opción más larga era casi siempre la correcta.** Marcarla a ciegas acertaba 102 de las 137 preguntas de respuesta única (el 74 %; el azar da un 25 %) y 55 de las 59 flags de ese tipo (el 93 %). En 200 intentos simulados de cada simulacro, ese truco aprobaba el de continuidad el 95 % de las veces, el integral el 33 % y «Reto: las más difíciles», siempre. Se han reescrito opciones en 107 preguntas y 62 flags. La opción correcta sigue siendo la misma en todas, aunque en 83 se ha redactado de nuevo, casi siempre para acortarla. Ahora el truco acierta el 15 % y el 12 %, y no aprueba ninguno de los 13.
+- **Las flags se sacaban probando.** Cuatro intentos daban los mismos 60 XP que acertar a la primera. Cada fallo resta ahora un 25 % del valor, hasta la cuarta parte, y el aviso dice cuánto vale en ese momento. Las flags ya capturadas conservan sus puntos.
+- **El laboratorio daba por buena la selección de evidencias si se marcaban todas.** Ahora hay que dejar fuera la que mide la otra métrica.
+
+### Se perdía progreso
+
+- **Dos pestañas abiertas se pisaban:** ganaba la última en guardar y desaparecía lo hecho en la otra. Ahora cada una recoge lo de la otra antes de escribir. Si hay una sala o un simulacro en curso en otra pestaña, se pregunta antes de traérselo.
+- **Sesión a medias en Hoy**, para continuarla o descartarla. Empezar otra avisa antes de descartar la anterior.
+
+### Nuevo
+
+- **Mi plan** (en Aprender): rutas y fecha, tareas de hoy que se marcan solas y calendario con lo practicado, los repasos y las tareas.
+- **Buscador** (Ctrl K) de secciones, salas, máquinas, simulacros y preguntas. Encuentra sin tildes y por referencia. No enseña la respuesta de lo que aún no has respondido.
+- **Interfaz en inglés**, con interruptor en la barra y en Perfil. Las preguntas y los casos siguen en español.
+- **Claro y oscuro desde la barra**, siete colores de acento, y tema, acento e idioma aplicados antes de pintar.
+- **Zonas para soltar archivos** en Perfil, Taller y Crear contenido. Soltar un archivo fuera ya no saca de la app.
+- **Pestañas líquidas**, Hack The Box en «Acerca de» y ayudas al pasar el ratón por la barra.
+
+### Accesibilidad y pruebas
+
+- Con un diálogo, el buscador o una sala abiertos, lo de detrás no se puede enfocar ni leer. Al cerrar un diálogo, el foco vuelve a su sitio.
+- axe audita 344 estados (antes, 232): también el inglés, los siete acentos, el plan y el buscador. 0 infracciones.
+- Pruebas nuevas: `tests/e2e_interfaz.py`, `tests/i18n.test.js`, el plan, la importación de los ajustes nuevos y la forma de las opciones.
+
 ## 1.4.0 · octubre de 2026
 
 Cierra la candidata 1.4.0-rc.1, integrada en `main` el 28 de octubre, con lo que hacía falta para presentarla en NicaHackFest 2026.

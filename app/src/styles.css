@@ -368,6 +368,7 @@ button.chip { cursor: pointer; }
 @media (max-width: 379px) { .tabbar button { font-size: .56rem; letter-spacing: -.025em; } }
 @media (max-width: 349px) { .tabbar button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 @media (max-width: 640px) {
+  .li:has(> .seg), .li:has(> .swatches) { flex-direction: column; align-items: flex-start; }
   .continue { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; gap: 14px 16px; }
   .continue > .btn { grid-column: 1 / -1; width: 100%; justify-content: center; }
 }
@@ -538,6 +539,7 @@ button.chip { cursor: pointer; }
 .plan-form fieldset { border: 0; padding: 0; display: grid; } .plan-form legend, .plan-form > label { font-weight: 600; font-size: .9rem; }
 .plan-form label.row { min-height: 44px; font-weight: 400; } .plan-form input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
 .plan-form input[type="date"] { display: block; width: 100%; max-width: 260px; margin-top: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--sep-2); border-radius: 10px; background: var(--card); color-scheme: inherit; }
+.flag-xp { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 @media (prefers-contrast: more) { .card, .pdz-tarjeta, .psearch { border: 1px solid var(--ink-2); } .top, .tabbar { background: var(--card); } }
 @media (prefers-reduced-transparency: reduce) { .psearch-velo, .scrim { background: rgba(0, 0, 0, .7); } }
 @media print { .top, .tabbar, .player-foot, .subnav, .demo-strip { display: none; } }

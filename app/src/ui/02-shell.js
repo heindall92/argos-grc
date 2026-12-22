@@ -19,6 +19,7 @@ function renderTop() {
       <button type="button" class="icon-btn ayuda" data-act="go" data-view="ayuda" title="${T('Ayuda')}" aria-label="${T('Ayuda')}"${ui.view === 'ayuda' ? ' aria-current="page"' : ''}>${icon('help', 20)}</button>
       <button type="button" class="avatar c-${P.perfil.color}" data-act="go" data-view="perfil" title="${T('Perfil y ajustes')}" aria-label="${T('Perfil y ajustes')}">${esc(iniciales(P.perfil.nombre))}</button>
     </div>`;
+  $('.skip').textContent = T('Ir al contenido'); $('#tabbar').setAttribute('aria-label', T('Secciones'));
   $('#tabbar').innerHTML = SECCIONES.map(([id, n, ic]) => `<button type="button" data-act="go" data-view="${id}"${cur === id ? ' aria-current="page"' : ''}>${icon(ic, 22)}<span>${T(n)}</span></button>`).join('');
 }
 
@@ -61,8 +62,14 @@ function toast(msg, kind = '') {
 /* ---------- Diálogos: confirmación y logros desbloqueados ---------- */
 function confirmar(titulo, texto, accion, etiqueta = T('Confirmar'), peligro = false) { ui.modal = { tipo: 'confirm', titulo, texto, accion, etiqueta, peligro }; renderModal(); }
 function celebrar(ids) { if (!ids.length) return; ui.modal = { tipo: 'logro', ids: [...ids] }; renderModal(); }
+/* Lo que queda detrás de una capa abierta no se puede enfocar ni leer: solo existe la de arriba */
+function fondoInerte() {
+  const capa = !!ui.modal || buscadorAbierto();
+  for (const x of ['#top', '#main', '#tabbar']) $(x).inert = capa || !!ui.sesion;
+  $('#player').inert = capa;
+}
 function renderModal() {
-  const el = $('#modal'); const m = ui.modal;
+  const el = $('#modal'); const m = ui.modal; fondoInerte();
   if (!m) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   if (m.tipo === 'confirm') {

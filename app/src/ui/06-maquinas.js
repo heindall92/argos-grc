@@ -33,7 +33,7 @@ function tarjetaFlag(m, f, st) {
   const xp = E.xpFlag(f, m.dificultad, pista, st.fallos?.[f.id]);
   const ops = opcionesFlag(f, { resp: { [f.id]: sel } }, capt);
   return `<article class="card flag${capt ? ' captured' : ''}" id="flag-${f.id}" aria-labelledby="fh-${f.id}">
-    <div class="flag-h"><span class="tag ${f.tipo === 'root' ? 'bad' : 'warn'}">${icon(f.tipo === 'root' ? 'zap' : 'user', 13)}${f.tipo === 'root' ? 'root' : 'user'}</span><h3 id="fh-${f.id}" lang="es">${esc(f.nombre)}</h3><span class="grow"></span><span class="small muted">${capt ? `${icon('checkCircle', 15)}` : ''}${xp} XP</span></div>
+    <div class="flag-h"><span class="tag ${f.tipo === 'root' ? 'bad' : 'warn'}">${icon(f.tipo === 'root' ? 'zap' : 'user', 13)}${f.tipo === 'root' ? 'root' : 'user'}</span><h3 id="fh-${f.id}" lang="es">${esc(f.nombre)}</h3><span class="grow"></span><span class="small muted flag-xp">${capt ? `${icon('checkCircle', 15)}` : ''}${xp} XP</span></div>
     <p class="qtext" id="fq-${f.id}" lang="es">${esc(f.q)}</p><p class="qhint">${pistaTipo(f)}</p>
     ${ops}
     ${capt ? bloqueExplicacion(f) : `

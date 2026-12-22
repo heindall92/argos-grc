@@ -139,7 +139,7 @@ function bloqueExplicacion(q, desplazable = false) {
   return `<div class="explain"${desplazable ? ' tabindex="0" role="region" aria-label="Explicación"' : ''}><p lang="es">${esc(q.x)}</p><p class="ref">${icon('bookmark', 15)}<span>${esc(q.ref)}</span></p>${q.cita ? `<blockquote class="cita"><b>${T('Texto literal (BOE)')}</b><span lang="es">${esc(q.cita)}</span></blockquote>` : ''}<p class="small muted">${T`Contenido ${esc(VERSION)}`} · ${fichaEditorial(q)}</p>${enlaceCorreccion(q)}</div>`;
 }
 function renderPlayer() {
-  const el = $('#player'); const s = ui.sesion;
+  const el = $('#player'); const s = ui.sesion; fondoInerte();
   if (!s) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   if (s.estado === 'resumen') { el.innerHTML = resumen(s); return; }

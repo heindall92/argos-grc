@@ -2,6 +2,7 @@
  * {0}, {1}… son los huecos. Las preguntas y los casos no se traducen. tests/i18n.test.js falla si falta o sobra alguna. */
 'use strict';
 module.exports = {
+  "Ir al contenido": "Skip to content",
   "Rutas": "Paths",
   "Has seguido en otra pestaña, así que esta sesión se ha cerrado aquí. No se pierde nada.": "You carried on in another tab, so this session has been closed here. Nothing is lost.",
   "ARGOS, ir a Hoy": "ARGOS, go to Today",

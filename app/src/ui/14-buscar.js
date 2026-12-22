@@ -34,26 +34,26 @@ function abrirBuscador() {
   if (BUSCA.abierto) return;
   const el = $('#buscador'); Object.assign(BUSCA, { abierto: true, cat: '', i: 0, vuelve: document.activeElement?.dataset?.act === 'buscar' ? null : document.activeElement });
   INDICE = indiceBusqueda();
-  el.hidden = false;
+  el.hidden = false; fondoInerte();
   el.innerHTML = `<div class="psearch-velo" data-cerrar></div><div class="psearch" role="dialog" aria-modal="true" aria-label="${T('Buscar')}">
     <div class="psearch-barra">${icon('search', 20)}<input id="busca-q" type="text" role="combobox" aria-expanded="true" aria-controls="busca-r" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="80" aria-label="${T('Buscar')}" placeholder="${T('Salas, máquinas, artículos, controles…')}"><button type="button" class="icon-btn" data-cerrar aria-label="${T('Cerrar')}">${icon('x', 20)}</button></div>
     <div class="psearch-fichas" role="group" aria-label="${T('Tipo de resultado')}">${CAT_BUSCAR.map(([c, n]) => `<button type="button" data-cat="${c}" aria-pressed="false">${T(n)}</button>`).join('')}</div>
     <div class="psearch-cab"><span id="busca-t" role="status"></span><button type="button" class="psearch-vaciar" hidden>${T('Borrar recientes')}</button></div>
-    <div class="psearch-lista"><span class="psearch-lamina" aria-hidden="true"></span><div id="busca-r" role="listbox" aria-labelledby="busca-t"></div></div>
+    <div class="psearch-lista" tabindex="0" role="region" aria-labelledby="busca-t"><span class="psearch-lamina" aria-hidden="true"></span><div id="busca-r" role="listbox" aria-labelledby="busca-t"></div><p class="psearch-nada" id="busca-nada" hidden>${T('Nada coincide. Prueba con una sola palabra o con la referencia: «op.cont», «8.13», «art. 31».')}</p></div>
     <p class="psearch-pie small muted"><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> ${T('moverte')} · <kbd class="kbd">${T('Intro')}</kbd> ${T('abrir')} · <kbd class="kbd">Esc</kbd> ${T('cerrar')}</p></div>`;
   document.body.style.overflow = 'hidden';
   pintarBusqueda(); $('#busca-q').focus();
 }
 function cerrarBuscador(enfocar = true) {
   if (!BUSCA.abierto) return;
-  BUSCA.abierto = false; $('#buscador').hidden = true; $('#buscador').innerHTML = ''; if (!ui.sesion) document.body.style.overflow = '';
+  BUSCA.abierto = false; fondoInerte(); $('#buscador').hidden = true; $('#buscador').innerHTML = ''; if (!ui.sesion) document.body.style.overflow = '';
   if (enfocar) (BUSCA.vuelve?.isConnected ? BUSCA.vuelve : $('#top [data-act="buscar"]'))?.focus();
 }
 function pintarBusqueda() {
   const { titulo, res, recientes } = buscar($('#busca-q').value); BUSCA.res = res; BUSCA.i = 0;
   $('#busca-t').textContent = titulo; $('.psearch-vaciar').hidden = !recientes;
-  $('#busca-r').innerHTML = res.length ? res.map((x, i) => `<div role="option" id="busca-${i}" data-i="${i}" aria-selected="false"${x.es ? ' lang="es"' : ''}><span class="psearch-ic" aria-hidden="true">${icon(x.ic, 18)}</span><span class="grow"><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span></div>`).join('')
-    : `<p class="psearch-nada">${T('Nada coincide. Prueba con una sola palabra o con la referencia: «op.cont», «8.13», «art. 31».')}</p>`;
+  $('#busca-r').hidden = !res.length; $('#busca-nada').hidden = !!res.length; $('#busca-q').setAttribute('aria-expanded', String(!!res.length));
+  $('#busca-r').innerHTML = res.map((x, i) => `<div role="option" id="busca-${i}" data-i="${i}" aria-selected="false"${x.es ? ' lang="es"' : ''}><span class="psearch-ic" aria-hidden="true">${icon(x.ic, 18)}</span><span class="grow"><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span></div>`).join('');
   marcarBusqueda(true);
 }
 function marcarBusqueda(sinMover) {

@@ -43,4 +43,4 @@ body:
     attributes:
       label: Versión de ARGOS
       description: Aparece al final de la pantalla Hoy.
-      placeholder: "1.4.0"
+      placeholder: "1.5.0"

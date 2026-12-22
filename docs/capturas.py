@@ -66,6 +66,12 @@ def main():
             J("window.__ARGOS__.go('logros')"); pg.screenshot(path=str(OUT / f"logros-{scheme}.png"))
             J("window.__ARGOS__.go('laboratorio')"); pg.screenshot(path=str(OUT / f"laboratorio-{scheme}.png"))
             J("window.__ARGOS__.go('competencias')"); pg.screenshot(path=str(OUT / f"competencias-{scheme}.png"))
+            J("window.__ARGOS__.go('perfil')"); pg.locator(".acento").first.scroll_into_view_if_needed(); pg.evaluate("scrollBy(0, 320)"); pg.screenshot(path=str(OUT / f"ajustes-{scheme}.png"))
+            J("window.__ARGOS__.go('plan')"); pg.fill('#plan-form [name="examen"]', "2026-10-30"); pg.click('#plan-form [type="submit"]'); pg.wait_for_timeout(3400)
+            pg.screenshot(path=str(OUT / f"plan-{scheme}.png"))
+            J("window.__ARGOS__.go('hoy')"); pg.keyboard.press("Control+k"); pg.fill("#busca-q", "copias"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(200)
+            pg.screenshot(path=str(OUT / f"buscador-{scheme}.png")); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+            pg.click('#top [data-act="idioma"]'); pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(150); pg.screenshot(path=str(OUT / f"ingles-{scheme}.png")); pg.click('#top [data-act="idioma"]')
             J("window.__ARGOS__.iniciarSimulacro('sim-grc')"); pg.wait_for_timeout(100)
             for _ in range(7):
                 pg.click(".opt >> nth=1"); pg.keyboard.press("ArrowRight")

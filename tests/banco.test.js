@@ -109,7 +109,7 @@ test('cada cita literal aparece tal cual en el texto del RD 311/2022 publicado e
 });
 
 /* La forma de las opciones no puede delatar la respuesta. Hasta la 1.4.0, marcar siempre la opción más larga
- * acertaba el 78 % de las preguntas de una respuesta y el 93 % de las flags: se aprobaba sin leer el enunciado. */
+ * acertaba el 74 % de las preguntas de una respuesta y el 93 % de las flags: se aprobaba sin leer el enunciado. */
 const larga = (q) => q.o.reduce((m, o, i) => (o.length > q.o[m].length ? i : m), 0);
 const corta = (q) => q.o.reduce((m, o, i) => (o.length < q.o[m].length ? i : m), 0);
 const porLongitud = (q, n, sentido) => q.o.map((o, i) => [o.length * sentido, i]).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, i]) => i);

@@ -25,6 +25,15 @@ ESPANOL = re.compile(r"[¿¡ñ]|\b(el|la|los|las|de|del|que|para|con|una?|tus?|m
 PROPIOS = re.compile(r"Hespéride Servicios Digitales|Instituto Pegaso de Formación|Consorcio Digital de Arcadia|Yoandy Ramírez Delgado|Cambiar a español|Español|^\w+ de \w+$")
 
 
+def espera(page, condicion):
+    """Como wait_for_function, que con una cadena necesita eval y la CSP de la app lo prohíbe."""
+    for _ in range(80):
+        if page.evaluate(condicion):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError("No se ha cumplido: " + condicion)
+
+
 def ir(page, v):
     page.evaluate(f"v => {A}.go(...v.split('/'))", v)
 
@@ -61,10 +70,10 @@ def idioma(page):
 
 
 def tema_y_acentos(page):
-    page.click('#top .pts'); page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    page.click('#top .pts'); espera(page, "document.documentElement.dataset.theme === 'dark'")
     assert page.get_attribute('#top .pts', 'aria-checked') == "true"
     page.reload(); assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    page.click('#top .pts'); page.wait_for_function("document.documentElement.dataset.theme === 'light'")
+    page.click('#top .pts'); espera(page, "document.documentElement.dataset.theme === 'light'")
     ir(page, "perfil"); vistos = set()
     for a in ["carmesi", "cian", "indigo", "violeta", "verde", "ambar", "teal"]:
         page.click(f'[data-act="acento"][data-v="{a}"]')
@@ -86,7 +95,7 @@ def buscador(page):
     q = page.evaluate("document.querySelector('#busca-r [role=option] b').textContent"); page.click('#busca-r [role="option"] >> nth=0')
     ficha = page.inner_text(".ficha"); assert q in ficha and "Aún no la has respondido" in ficha and "Respuesta correcta" not in ficha, "no destripa respuestas"
     page.keyboard.press("Escape"); assert page.locator("#modal").is_hidden()
-    page.keyboard.press("Control+k"); page.fill("#busca-q", "<img src=x onerror=alert(1)>"); assert "Nada coincide" in page.inner_text("#busca-r")
+    page.keyboard.press("Control+k"); page.fill("#busca-q", "<img src=x onerror=alert(1)>"); assert page.locator("#busca-nada").is_visible()
     page.keyboard.press("Escape"); assert page.input_value("#busca-q") == ""; page.keyboard.press("Escape"); assert page.locator("#buscador").is_hidden()
 
 
@@ -99,14 +108,14 @@ SOLTAR = """([sel, nombre, texto]) => { const dt = new DataTransfer(); dt.items.
 def zona(page):
     ir(page, "autores")
     assert page.evaluate(SOLTAR, [".pdz-tarjeta", "soltado.json", '{"schema":"argos-pack/v1"}']) == [True, True]
-    page.wait_for_function("document.querySelector('#pack-archivo-n').textContent === 'soltado.json'")
-    page.wait_for_function("document.querySelector('#pack-editor').value.startsWith('{\"schema\"')")
+    espera(page, "document.querySelector('#pack-archivo-n').textContent === 'soltado.json'")
+    espera(page, "document.querySelector('#pack-editor').value.startsWith('{\"schema\"')")
     assert page.evaluate(SOLTAR, ["#view h1", "fuera.json", "{}"]) == [False, True], "soltar fuera no abre el archivo ni saca de la app"
     ir(page, "perfil"); nombre = page.evaluate(f"{A}.P.perfil.nombre")
     page.evaluate(SOLTAR, [".pdz-tarjeta", "copia.json", json.dumps({"app": "argos", "progreso": {"v": 2, "xp": 77, "perfil": {"nombre": "Soltado"}}})])
     page.wait_for_selector("#modal .dialog"); page.keyboard.press("Escape")
     assert page.evaluate(f"{A}.P.perfil.nombre") == nombre, "sin confirmar no se importa"
-    page.evaluate(SOLTAR, [".pdz-tarjeta", "roto.json", "{"]); page.wait_for_function("document.querySelector('#toast').textContent.includes('JSON')")
+    page.evaluate(SOLTAR, [".pdz-tarjeta", "roto.json", "{"]); espera(page, "document.querySelector('#toast').textContent.includes('JSON')")
 
 
 def plan(page):
@@ -143,7 +152,7 @@ def dos_pestanas(ctx, page):
     assert s["maquinas"]["m-copias"]["flags"] == [f["id"]] and s["xp"] >= 30 and len(s["respuestas"]) == 1, "se conserva lo hecho en las dos"
     # Continuar en la segunda cierra la sesión en la primera, sin perder la respuesta ya comprobada
     otra.evaluate(f"{A}.go('hoy')"); otra.click('[data-act="continuar-sesion"]'); assert otra.locator('[data-act="p-next"]').is_visible()
-    page.wait_for_function(f"{A}.ui.sesion === null"); assert page.locator("#player").is_hidden()
+    espera(page, f"{A}.ui.sesion === null"); assert page.locator("#player").is_hidden()
     otra.click('[data-act="p-next"]'); assert otra.evaluate(LEER + ".sesion.i") == 1
     otra.close()
 

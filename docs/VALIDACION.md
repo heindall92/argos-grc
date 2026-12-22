@@ -1,5 +1,7 @@
 # Validación de ARGOS 1.4.0
 
+> Registro histórico de la 1.4.0. Las pruebas de la 1.5.0 están en la tabla «Calidad» del README y se ejecutan en cada cambio.
+
 Fecha de comprobación: 29 de octubre de 2026, sobre la 1.4.0 (la candidata 1.4.0-rc.1 se comprobó el 28 de octubre en cinco ramas encadenadas).
 
 | Comprobación | Resultado |
