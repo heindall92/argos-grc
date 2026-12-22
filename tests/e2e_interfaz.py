@@ -166,6 +166,12 @@ def fuerza_bruta(page):
     assert page.evaluate(f"{A}.P.xp") == 15, "probar las cuatro opciones deja la flag de 60 XP en 15"
 
 
+def ancho_pintado(page, w):
+    """Cambia el ancho y espera a que se pinte: antes, Chromium puede dar medidas intermedias que nadie llega a ver."""
+    page.set_viewport_size({"width": w, "height": 860})
+    page.evaluate("() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))")
+
+
 def pestanas_y_anchos(page):
     ir(page, "hoy"); page.click('.nav [data-view="logros"]')
     x = page.evaluate("[...document.querySelectorAll('.nav .pltabs i')].map((i) => Math.round(new DOMMatrix(i.style.transform).e - document.querySelector('.nav [aria-current]').offsetLeft))")
@@ -179,13 +185,13 @@ def pestanas_y_anchos(page):
             ir(page, v)
             for w, ancho in [(w, False) for w in ANCHOS] + [(320, True)]:
                 # Quien no tiene la fuente de Apple ve otra más ancha: el interletraje lo reproduce en cualquier equipo
-                page.set_viewport_size({"width": w, "height": 860}); page.evaluate("(x) => { document.body.style.letterSpacing = x; }", ".09em" if ancho else "")
+                ancho_pintado(page, w); page.evaluate("(x) => { document.body.style.letterSpacing = x; }", ".09em" if ancho else "")
                 d = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                 if d > 0:
                     desborda.append(f"{v}: {d} px a {w} px{' con texto ancho' if ancho else ''} ({'en' if en else 'es'})")
         page.evaluate("document.body.style.letterSpacing = ''")
         for w in ANCHOS:
-            page.set_viewport_size({"width": w, "height": 860})
+            ancho_pintado(page, w)
             fuera = page.evaluate("""() => { const v = [...document.querySelectorAll('.brand, .nav button, .top-end > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
               return v.some((r) => r.right > innerWidth + 1 || r.left < 0) || v.some((r, i) => i && r.left < v[i - 1].right - 1); }""")
             assert not fuera, f"la barra superior se pisa a {w} px ({'en' if en else 'es'})"
