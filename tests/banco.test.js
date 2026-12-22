@@ -107,3 +107,42 @@ test('cada cita literal aparece tal cual en el texto del RD 311/2022 publicado e
     }
   }
 });
+
+/* La forma de las opciones no puede delatar la respuesta. Hasta la 1.4.0, marcar siempre la opción más larga
+ * acertaba el 78 % de las preguntas de una respuesta y el 93 % de las flags: se aprobaba sin leer el enunciado. */
+const larga = (q) => q.o.reduce((m, o, i) => (o.length > q.o[m].length ? i : m), 0);
+const corta = (q) => q.o.reduce((m, o, i) => (o.length < q.o[m].length ? i : m), 0);
+const porLongitud = (q, n, sentido) => q.o.map((o, i) => [o.length * sentido, i]).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, i]) => i);
+/* Estrategias a ciegas: solo miran la longitud de las opciones y cuántas hay que marcar */
+const CIEGAS = {
+  'la más larga': (q) => (q.t === 'vf' ? true : q.t === 'unica' ? larga(q) : porLongitud(q, q.c.length, 1)),
+  'la más corta': (q) => (q.t === 'vf' ? false : q.t === 'unica' ? corta(q) : porLongitud(q, q.c.length, -1))
+};
+
+test('la longitud de una opción no delata la respuesta correcta', () => {
+  for (const [nombre, qs] of [...B.rutas.map((r) => [r.id, preguntas.filter((q) => q.ruta === r.id)]), ['flags', flags]]) {
+    const unicas = qs.filter((q) => q.t === 'unica');
+    for (const [e, elige] of Object.entries(CIEGAS)) {
+      const tasa = unicas.filter((q) => E.evaluar(q, elige(q))).length / unicas.length;
+      assert.ok(tasa <= 0.45, `${nombre}: elegir ${e} acierta el ${Math.round(tasa * 100)} % (al azar sería el 25 %)`);
+    }
+    const multiples = qs.filter((q) => q.t === 'multiple');
+    for (const [e, elige] of Object.entries(CIEGAS)) {
+      const ok = multiples.filter((q) => E.evaluar(q, elige(q))).length;
+      assert.ok(ok <= Math.ceil(multiples.length / 2), `${nombre}: en las múltiples, elegir ${e} acierta ${ok} de ${multiples.length}`);
+    }
+  }
+});
+
+test('ningún simulacro se aprueba respondiendo a ciegas por la longitud de las opciones', () => {
+  const idx = E.indexar(B.rutas);
+  for (const sim of B.simulacros) for (const [e, elige] of Object.entries(CIEGAS)) {
+    let aprobados = 0;
+    for (let s = 0; s < 200; s++) {
+      const ids = E.generarSimulacro(B.rutas, sim, `ciega-${s}`);
+      const resp = Object.fromEntries(ids.map((id) => [id, elige(idx.preguntas.get(id))]));
+      if (E.corregirSimulacro(idx, ids, resp, sim).aprobado) aprobados++;
+    }
+    assert.ok(aprobados <= 10, `${sim.id}: elegir ${e} aprueba ${aprobados} de 200 intentos`);
+  }
+});
