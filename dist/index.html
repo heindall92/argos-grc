@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d2JGDwoCyiafSkN7J5ZWj/ybQtFzpunCaGtvMRjMrrE=' 'sha256-9Z25Iky7rdeeJTnt/T4bnCE3wnnMRV8XlPUOuA1YbEA=' 'sha256-tdn7/wByH++q/WbySfpkSjadEK4Jk70NoWWfGr53AXg=' 'sha256-70hqXuhfYTdUZ8VTK13ptSrciqnqwrRlXHWO9qooGVI='; style-src 'sha256-eAjM/K63JgsfQWZ+lCekiUsKxJMFniGlrEatJybFrzQ='; style-src-attr 'unsafe-inline'; font-src 'none'; img-src data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d2JGDwoCyiafSkN7J5ZWj/ybQtFzpunCaGtvMRjMrrE=' 'sha256-9Z25Iky7rdeeJTnt/T4bnCE3wnnMRV8XlPUOuA1YbEA=' 'sha256-tdn7/wByH++q/WbySfpkSjadEK4Jk70NoWWfGr53AXg=' 'sha256-70hqXuhfYTdUZ8VTK13ptSrciqnqwrRlXHWO9qooGVI='; style-src 'sha256-sidUTjkuNSv1fsta0x6s7fHe5wEHkTDRThGrypk1XQk='; style-src-attr 'unsafe-inline'; font-src 'none'; img-src data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -569,9 +569,10 @@ button.chip { cursor: pointer; }
 @media print { .top, .tabbar, .player-foot, .subnav, .demo-strip { display: none; } }
 
 /* Con fuentes anchas o texto ampliado, un botón largo ocupa dos líneas en vez de ensanchar la página */
-#main .row > .btn, .academy-form > .btn { white-space: normal; max-width: 100%; padding-block: 8px; }
+#main :is(.row, .card, p) > .btn, .academy-form > .btn { white-space: normal; max-width: 100%; padding-block: 8px; }
 .academy-form { grid-template-columns: minmax(0, 1fr); }
 .academy-form > *, .academy-form select { min-width: 0; max-width: 100%; }
+#main :is(h1, h2, h3) { overflow-wrap: break-word; }
 
 </style>
 </head>

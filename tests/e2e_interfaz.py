@@ -169,6 +169,7 @@ def pestanas_y_anchos(page):
     ir(page, "hoy"); page.click('.nav [data-view="logros"]')
     x = page.evaluate("[...document.querySelectorAll('.nav .pltabs i')].map((i) => Math.round(new DOMMatrix(i.style.transform).e - document.querySelector('.nav [aria-current]').offsetLeft))")
     assert x == [0, 0], f"las gotas acaban bajo la pestaña activa: {x}"
+    desborda = []
     for en in [False, True]:
         if en:
             page.click('#top [data-act="idioma"]')
@@ -176,7 +177,7 @@ def pestanas_y_anchos(page):
             page.set_viewport_size({"width": w, "height": 860})
             for v in VISTAS:
                 ir(page, v)
-                d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); assert d <= 0, f"{v} desborda {d} px a {w} px ({'en' if en else 'es'})"
+                d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); desborda += [f"{v}: {d} px a {w} px ({'en' if en else 'es'})"] if d > 0 else []
             fuera = page.evaluate("""() => { const v = [...document.querySelectorAll('.brand, .nav button, .top-end > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
               return v.some((r) => r.right > innerWidth + 1 || r.left < 0) || v.some((r, i) => i && r.left < v[i - 1].right - 1); }""")
             assert not fuera, f"la barra superior se pisa a {w} px ({'en' if en else 'es'})"
@@ -186,8 +187,9 @@ def pestanas_y_anchos(page):
         page.set_viewport_size({"width": 320, "height": 860}); page.evaluate("document.body.style.letterSpacing = '.09em'")
         for v in VISTAS:
             ir(page, v)
-            d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); assert d <= 0, f"{v} desborda {d} px a 320 px con texto ancho ({'en' if en else 'es'})"
+            d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); desborda += [f"{v}: {d} px a 320 px con texto ancho ({'en' if en else 'es'})"] if d > 0 else []
         page.evaluate("document.body.style.letterSpacing = ''")
+    assert not desborda, f"vistas más anchas que la pantalla: {desborda}"
     page.set_viewport_size({"width": 1280, "height": 860}); page.click('#top [data-act="idioma"]')
 
 
