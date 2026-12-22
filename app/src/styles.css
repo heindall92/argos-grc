@@ -549,3 +549,5 @@ button.chip { cursor: pointer; }
 .academy-form { grid-template-columns: minmax(0, 1fr); }
 .academy-form > *, .academy-form select { min-width: 0; max-width: 100%; }
 #main :is(h1, h2, h3) { overflow-wrap: break-word; }
+/* Cada pestaña de abajo ocupa lo que pide su texto: así caben «Simulacros» y «Mock exams» también con fuentes anchas */
+@media (min-width: 350px) and (max-width: 899px) { .tabbar { grid-template-columns: repeat(6, auto); } }
