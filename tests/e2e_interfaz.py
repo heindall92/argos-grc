@@ -182,6 +182,12 @@ def pestanas_y_anchos(page):
             assert not fuera, f"la barra superior se pisa a {w} px ({'en' if en else 'es'})"
             corto = page.evaluate("[...document.querySelectorAll('.tabbar button span')].filter((e) => e.offsetParent && e.offsetWidth > 1 && e.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent)")
             assert not corto, f"pestañas cortadas a {w} px: {corto}"
+        # Quien no tiene la fuente del sistema de Apple ve otra más ancha: con interletraje se comprueba igual en cualquier equipo
+        page.set_viewport_size({"width": 320, "height": 860}); page.evaluate("document.body.style.letterSpacing = '.09em'")
+        for v in VISTAS:
+            ir(page, v)
+            d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); assert d <= 0, f"{v} desborda {d} px a 320 px con texto ancho ({'en' if en else 'es'})"
+        page.evaluate("document.body.style.letterSpacing = ''")
     page.set_viewport_size({"width": 1280, "height": 860}); page.click('#top [data-act="idioma"]')
 
 

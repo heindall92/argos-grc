@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.5.1 · diciembre de 2026
+
+- **Las máquinas y el laboratorio se salían 7 u 8 px a 320 px de ancho** con fuentes más anchas que la de Apple, como la de Ubuntu. Los botones largos ocupan ahora dos líneas.
+- Las pruebas de anchura repiten el recorrido a 320 px con el texto ensanchado, para que no dependan de las fuentes de cada equipo.
+
 ## 1.5.0 · diciembre de 2026
 
 ### Se podía aprobar sin saber

@@ -543,3 +543,8 @@ button.chip { cursor: pointer; }
 @media (prefers-contrast: more) { .card, .pdz-tarjeta, .psearch { border: 1px solid var(--ink-2); } .top, .tabbar { background: var(--card); } }
 @media (prefers-reduced-transparency: reduce) { .psearch-velo, .scrim { background: rgba(0, 0, 0, .7); } }
 @media print { .top, .tabbar, .player-foot, .subnav, .demo-strip { display: none; } }
+
+/* Con fuentes anchas o texto ampliado, un botón largo ocupa dos líneas en vez de ensanchar la página */
+#main .row > .btn, .academy-form > .btn { white-space: normal; max-width: 100%; padding-block: 8px; }
+.academy-form { grid-template-columns: minmax(0, 1fr); }
+.academy-form > *, .academy-form select { min-width: 0; max-width: 100%; }
