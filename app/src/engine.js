@@ -34,7 +34,7 @@
     pregunta: { 1: 10, 2: 15, 3: 20 },
     repaso: 4,
     sala: 50, salaPerfecta: 25,
-    flag: { user: 30, root: 60 },
+    flag: { user: 30, root: 60 }, fallo: 0.25, falloMinimo: 0.25,
     dificultad: { 'Fácil': 1, 'Media': 1.5, 'Difícil': 2 },
     simulacroPorPregunta: 5, reto: 1.5
   };
@@ -47,9 +47,11 @@
     return q + m + banco.simulacros.reduce((a, s) => a + xpSimulacro(s), 0);
   }
   const xpPregunta = (q) => XP.pregunta[q.d] || XP.pregunta[1];
-  function xpFlag(flag, dificultad, conPista) {
+  /* La pista deja la flag a la mitad y cada intento fallido resta un 25 %, hasta quedar en la cuarta parte.
+   * Sin esa resta, probar las cuatro opciones una tras otra daba los mismos puntos que analizar las evidencias. */
+  function xpFlag(flag, dificultad, conPista, fallos = 0) {
     const base = (XP.flag[flag.tipo] || XP.flag.user) * (XP.dificultad[dificultad] || 1);
-    return Math.round(conPista ? base / 2 : base);
+    return Math.round((conPista ? base / 2 : base) * Math.max(XP.falloMinimo, 1 - XP.fallo * Math.max(0, Number(fallos) || 0)));
   }
 
   /* ---------- Corrección ---------- */
@@ -221,6 +223,31 @@
     return null;
   }
 
+  /* ---------- Plan de estudio hasta una fecha ----------
+   * Reparte lo que falta (salas, luego máquinas y al final simulacros) entre los días que quedan. Se recalcula con el
+   * progreso de cada día: lo que no hiciste ayer se reparte solo entre los días restantes. */
+  const MARCO = { ens: 'ENS', iso27001: '27001', continuidad: 'BCM' };
+  function pendientesDelPlan(banco, p, rutas) {
+    const salas = banco.rutas.filter((r) => rutas.includes(r.id)).flatMap((r) => r.salas)
+      .filter((s) => !((p.salas || {})[s.id] && p.salas[s.id].mejor >= 0.8)).map((s) => ({ tipo: 'sala', id: s.id, min: 12 }));
+    const maquinas = banco.maquinas.filter((m) => rutas.some((r) => m.marcos.includes(MARCO[r])) && !((p.maquinas || {})[m.id] && p.maquinas[m.id].completada))
+      .map((m) => ({ tipo: 'maquina', id: m.id, min: 20 }));
+    const simulacros = banco.simulacros.filter((s) => ['bloque', 'completo'].includes(s.tipo) && s.rutas.every((r) => rutas.includes(r)) && !((p.simulacros || {})[s.id] && p.simulacros[s.id].aprobado))
+      .map((s) => ({ tipo: 'simulacro', id: s.id, min: s.minutos }));
+    return [...salas, ...maquinas, ...simulacros];
+  }
+  function planificar(banco, p, plan, hoy) {
+    const lista = pendientesDelPlan(banco, p, plan.rutas); const quedan = diasEntre(hoy, plan.examen); const dias = {};
+    if (quedan > 0) lista.forEach((t, i) => { const d = sumarDias(hoy, Math.floor((i * quedan) / Math.max(quedan, lista.length))); (dias[d] = dias[d] || []).push(t); });
+    return { quedan, total: lista.length, minutos: lista.reduce((a, t) => a + t.min, 0), dias };
+  }
+  /* Repasos que vencen cada día; los atrasados cuentan para hoy */
+  function agendaRepasos(respuestas, hoy) {
+    const out = {};
+    for (const e of Object.values(respuestas || {})) if (e && e.due) { const d = e.due < hoy ? hoy : e.due; out[d] = (out[d] || 0) + 1; }
+    return out;
+  }
+
   /* ---------- Validación del banco ---------- */
   const TIPOS = ['unica', 'multiple', 'vf'];
   function validarPregunta(q, donde, err) {
@@ -288,6 +315,6 @@
   }
 
   const API = { RANGOS, XP, LOGROS, INTERVALOS, rangoDe, xpPregunta, xpFlag, xpSimulacro, xpTotal, evaluar, correctas, dia, sumarDias, diasEntre, repasar, pendientes, racha, mejorRacha,
-    semillaDe, barajar, ordenOpciones, indexar, preguntasDeSimulacro, generarSimulacro, corregirSimulacro, logrosCumplidos, logrosNuevos, progresoRuta, siguienteSala, validarBanco, estadisticas };
+    semillaDe, barajar, ordenOpciones, indexar, preguntasDeSimulacro, generarSimulacro, corregirSimulacro, logrosCumplidos, logrosNuevos, progresoRuta, siguienteSala, planificar, agendaRepasos, validarBanco, estadisticas };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ArgosEngine = Object.freeze(API);
 })(typeof window !== 'undefined' ? window : this);

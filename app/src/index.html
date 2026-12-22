@@ -1,5 +1,15 @@
 <title>ARGOS · Laboratorio GRC</title>
 <meta name="description" content="Laboratorio de práctica GRC de código abierto: ENS, ISO/IEC 27001 y continuidad de negocio por rutas, salas, casos prácticos y simulacros, con puntos, rangos y logros. Funciona sin cuentas ni servidor.">
+<script>
+/* Tema, acento e idioma antes de pintar, para que no haya parpadeo */
+(function () { try {
+  var q = location.search, k = /[?&]demo=showcase\b/.test(q) ? 'argos/demo/showcase' : /[?&]demo(?:[=&]|$)/.test(q) ? 'argos/demo/progreso' : 'argos/v1/progreso';
+  var a = (JSON.parse(localStorage.getItem(k) || '{}') || {}).ajustes || {}, h = document.documentElement;
+  if (a.tema === 'claro') h.setAttribute('data-theme', 'light'); else if (a.tema === 'oscuro') h.setAttribute('data-theme', 'dark');
+  if (/^[a-z]+$/.test(a.acento)) h.setAttribute('data-accent', a.acento);
+  if (a.idioma === 'en') h.lang = 'en';
+} catch (e) { /* sin almacenamiento: valores por defecto */ } })();
+</script>
 <style>
 /*__STYLES__*/
 </style>
@@ -9,7 +19,9 @@
   <div id="view" class="view" tabindex="-1"></div>
 </main>
 <nav id="tabbar" class="tabbar" aria-label="Secciones"></nav>
+<svg class="pltabs-filtro" width="0" height="0" aria-hidden="true" focusable="false"><filter id="gota"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></svg>
 <div id="player" hidden></div>
+<div id="buscador" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <input type="file" id="file-import" accept="application/json,.json" hidden>

@@ -10,6 +10,8 @@
     { id: 'operacion', nombre: 'Operación y gestión del cambio', salas: ['iso-4'], maquinas: ['m-despliegue','m-phishing'] },
     { id: 'continuidad', nombre: 'BIA, recuperación y continuidad', salas: ['cont-1','cont-2','cont-3','cont-4'], maquinas: ['m-bia','m-ransom','m-copias','m-region'] }
   ];
+  let T = (s, ...v) => (Array.isArray(s) ? s.reduce((a, x, i) => a + v[i - 1] + x) : s); // lo sustituye la interfaz con idioma()
+  const idioma = (fn) => { T = fn; };
   function estado(e, hoy) {
     if (!e) return 'nueva';
     if (e.caja >= 3 && e.aciertos >= 3 && e.due >= hoy) return 'retenida';
@@ -25,11 +27,11 @@
   }
   function recomendar(banco, progreso, hoy) {
     const vencidas = Object.entries(progreso.respuestas || {}).filter(([, e]) => e.due && e.due <= hoy).length;
-    if (vencidas) return { tipo: 'repaso', motivo: `Tienes ${vencidas} preguntas con repaso vencido. Recupera primero esas ideas.` };
+    if (vencidas) return { tipo: 'repaso', motivo: vencidas === 1 ? T('Tienes 1 pregunta con el repaso vencido. Recupera primero esa idea.') : T`Tienes ${vencidas} preguntas con el repaso vencido. Recupera primero esas ideas.` };
     const cs = competencias(banco, progreso, hoy).sort((a,b) => a.pct - b.pct || a.estados.acertada - b.estados.acertada);
     const c = cs[0];
     const sala = c.salas.find((id) => (progreso.salas?.[id]?.mejor || 0) < .8) || c.salas[0];
-    return { tipo: 'sala', id: sala, maquina: c.maquinas.find((id) => !progreso.maquinas?.[id]?.completada) || c.maquinas[0], motivo: `${c.nombre}: ${c.estados.retenida} de ${c.total} preguntas retenidas. Practica esta competencia y aplica después lo aprendido en un caso.` };
+    return { tipo: 'sala', id: sala, maquina: c.maquinas.find((id) => !progreso.maquinas?.[id]?.completada) || c.maquinas[0], motivo: T`${T(c.nombre)}: ${c.estados.retenida} de ${c.total} preguntas retenidas. Practica esta competencia y aplica después lo aprendido en un caso.` };
   }
   function evolucion(progreso) {
     const respuestas = Object.values(progreso.respuestas || {});
@@ -63,19 +65,34 @@
   }
   function rubrica(c, v) {
     const esperadas=c.foco==='rto'?['E1','E3']:['E1','E4'];
+    // E2 (la cronología) da contexto y no resta. La evidencia de la otra métrica sí: marcarlas todas no es seleccionar.
+    const ajena=c.foco==='rto'?'E4':'E3'; const elegidas=v.evidencias||[];
     const clasificacion=c.foco==='evidencia'?'insuficiente':'desviacion';
     const accion=c.foco==='rto'?'recuperacion':c.foco==='rpo'?'copias':'registro';
     const criterios=[
-      { nombre:'Problema identificado', ok:v.foco===c.foco, ayuda:c.foco==='rto'?`La recuperación tarda ${c.recuperacion} min y el límite es ${c.rto}.`:c.foco==='rpo'?`Se pierden ${c.perdida} min de datos y el límite es ${c.rpo}.`:'Sin la hora del último dato recuperable no se puede concluir si se cumple el RPO.' },
-      { nombre:'Evidencias suficientes y criterio', ok:esperadas.every(id=>(v.evidencias||[]).includes(id)) && v.criterio===(c.foco==='rto'?'rto':'rpo'), ayuda:`Cruza ${esperadas.join(', ')} con POL-BCP-01. RTO y RPO miden cosas diferentes.` },
-      { nombre:'Clasificación prudente', ok:v.clasificacion===clasificacion, ayuda:clasificacion==='insuficiente'?'Falta evidencia: evita afirmar cumplimiento o incumplimiento del RPO.':'Hay una desviación frente a la política del caso. La gravedad requiere contexto adicional.' },
-      { nombre:'Acción orientada al problema', ok:v.accion===accion, ayuda:accion==='recuperacion'?'Mejora y prueba la capacidad de recuperación.':accion==='copias'?'Ajusta y prueba la frecuencia/capacidad de recuperación de datos.':'Repite la prueba y registra tiempos y último dato recuperable.' }
+      { nombre:T('Problema identificado'), ok:v.foco===c.foco, ayuda:c.foco==='rto'?T`La recuperación tarda ${c.recuperacion} min y el límite es ${c.rto}.`:c.foco==='rpo'?T`Se pierden ${c.perdida} min de datos y el límite es ${c.rpo}.`:T('Sin la hora del último dato recuperable no se puede concluir si se cumple el RPO.') },
+      { nombre:T('Evidencias suficientes y criterio'), ok:esperadas.every(id=>elegidas.includes(id)) && !elegidas.includes(ajena) && v.criterio===(c.foco==='rto'?'rto':'rpo'), ayuda:T`Cruza ${esperadas.join(', ')} con POL-BCP-01 y deja fuera ${ajena}, que mide otra cosa. RTO y RPO no son lo mismo.` },
+      { nombre:T('Clasificación prudente'), ok:v.clasificacion===clasificacion, ayuda:clasificacion==='insuficiente'?T('Falta evidencia: evita afirmar cumplimiento o incumplimiento del RPO.'):T('Hay una desviación frente a la política del caso. La gravedad requiere contexto adicional.') },
+      { nombre:T('Acción orientada al problema'), ok:v.accion===accion, ayuda:accion==='recuperacion'?T('Mejora y prueba la capacidad de recuperación.'):accion==='copias'?T('Ajusta y prueba la frecuencia/capacidad de recuperación de datos.'):T('Repite la prueba y registra tiempos y último dato recuperable.') }
     ];
     return { criterios, puntos:criterios.filter(x=>x.ok).length, max:criterios.length, textosCompletos:['hallazgo','justificacion','verificacion'].every(k=>(v[k]||'').trim().length>=30) };
   }
   function informe(c,v,version) {
-    const r=rubrica(c,v); const texto=s=>String(s||'Sin completar').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\\`*_[\]{}()#!|]/g,'\\$&').split('\n').map(l=>'> '+l).join('\n');
-    return `# ARGOS · Informe de práctica\n\nVersión: ${version}\nCaso: recuperación de Pegaso · Semilla: ${c.codigo.replace(/[\r\n<>]/g,'')}\nOrganización ficticia. Autoevaluación, sin valor de certificación.\n\n## Criterio interno\n\nRTO: ${c.rto} min. RPO: ${c.rpo} min. POL-BCP-01.\n\n## Evidencias\n\n${(v.evidencias||[]).join(', ')||'Sin seleccionar'}\n\n## Hallazgo\n\n${texto(v.hallazgo)}\n\n## Justificación\n\n${texto(v.justificacion)}\n\n## Decisiones\n\nFoco: ${v.foco||'pendiente'}. Criterio: ${v.criterio||'pendiente'}. Clasificación: ${v.clasificacion||'pendiente'}. Acción: ${v.accion||'pendiente'}.\n\n## Comprobación de eficacia propuesta\n\n${texto(v.verificacion)}\n\n## Retroalimentación automática\n\n${r.puntos}/${r.max} comprobaciones estructuradas. Los textos requieren valoración humana.\n\n${r.criterios.map(x=>`- ${x.ok?'OK':'Revisar'}: ${x.nombre}. ${x.ayuda}`).join('\n')}\n`;
+    const r=rubrica(c,v); const h=(s)=>`## ${s}`;
+    const texto=s=>String(s||T('Sin completar')).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\\`*_[\]{}()#!|]/g,'\\$&').split('\n').map(l=>'> '+l).join('\n');
+    const o=(k)=>v[k]||T('pendiente');
+    return [
+      '# '+T('ARGOS · Informe de práctica'),
+      `${T`Versión: ${version}`}\n${T`Caso: recuperación de Pegaso · Semilla: ${c.codigo.replace(/[\r\n<>]/g,'')}`}\n${T('Organización ficticia. Autoevaluación, sin valor de certificación.')}`,
+      h(T('Criterio interno')), `RTO: ${c.rto} min. RPO: ${c.rpo} min. POL-BCP-01.`,
+      h(T('Evidencias')), (v.evidencias||[]).join(', ')||T('Sin seleccionar'),
+      h(T('Hallazgo')), texto(v.hallazgo),
+      h(T('Justificación')), texto(v.justificacion),
+      h(T('Decisiones')), T`Foco: ${o('foco')}. Criterio: ${o('criterio')}. Clasificación: ${o('clasificacion')}. Acción: ${o('accion')}.`,
+      h(T('Comprobación de eficacia propuesta')), texto(v.verificacion),
+      h(T('Retroalimentación automática')), T`${r.puntos}/${r.max} comprobaciones estructuradas. Los textos requieren valoración humana.`,
+      r.criterios.map(x=>`- ${x.ok?'OK':T('Revisar')}: ${x.nombre}. ${x.ayuda}`).join('\n')
+    ].join('\n\n')+'\n';
   }
   function resumenTaller(banco,p,hoy,version,opciones={}) {
     const b=limpiarBorrador(p.laboratorio); const out={app:'argos-taller',schema:1,version,fecha:hoy,semilla:b?.seed||'ARGOS',autoevaluacion:true};
@@ -87,9 +104,9 @@
   }
   function agregarResumenes(resumenes,version,seed) {
     const validos=[];const errores=[];
-    resumenes.forEach((r,i)=>{if(!r||r.app!=='argos-taller'||r.schema!==1||r.version!==version||r.semilla!==seed||r.autoevaluacion!==true){errores.push(`Archivo ${i+1}: versión o semilla incompatible.`);return;}
-      if(r.laboratorio && (r.laboratorio.max!==4||!Number.isInteger(r.laboratorio.puntos)||r.laboratorio.puntos<0||r.laboratorio.puntos>4)){errores.push(`Archivo ${i+1}: puntuación inválida.`);return;}
-      if(r.competencias!==undefined && (!Array.isArray(r.competencias)||r.competencias.length>COMPETENCIAS.length||r.competencias.some(c=>!c||!COMPETENCIAS.some(x=>x.id===c.id)||![c.total,c.retenidas,c.acertadas].every(Number.isInteger)||c.total<1||c.total>190||c.retenidas<0||c.acertadas<0||c.retenidas+c.acertadas>c.total)||new Set(r.competencias.map(c=>c.id)).size!==r.competencias.length)){errores.push(`Archivo ${i+1}: competencias inválidas.`);return;}
+    resumenes.forEach((r,i)=>{if(!r||r.app!=='argos-taller'||r.schema!==1||r.version!==version||r.semilla!==seed||r.autoevaluacion!==true){errores.push(T`Archivo ${i+1}: versión o semilla incompatible.`);return;}
+      if(r.laboratorio && (r.laboratorio.max!==4||!Number.isInteger(r.laboratorio.puntos)||r.laboratorio.puntos<0||r.laboratorio.puntos>4)){errores.push(T`Archivo ${i+1}: puntuación inválida.`);return;}
+      if(r.competencias!==undefined && (!Array.isArray(r.competencias)||r.competencias.length>COMPETENCIAS.length||r.competencias.some(c=>!c||!COMPETENCIAS.some(x=>x.id===c.id)||![c.total,c.retenidas,c.acertadas].every(Number.isInteger)||c.total<1||c.total>190||c.retenidas<0||c.acertadas<0||c.retenidas+c.acertadas>c.total)||new Set(r.competencias.map(c=>c.id)).size!==r.competencias.length)){errores.push(T`Archivo ${i+1}: competencias inválidas.`);return;}
       validos.push(r);
     });
     const notas=validos.filter(r=>r.laboratorio).map(r=>r.laboratorio.puntos);
@@ -109,24 +126,24 @@
   }
   function validarPack(p,engine) {
     const errores=[];
-    if(!p||typeof p!=='object'||Array.isArray(p)) return ['El paquete debe ser un objeto JSON.'];
-    if(Object.keys(p).some(k=>!['schema','id','titulo','autor','licencia','estado','fuente','casos','revision'].includes(k)))errores.push('El paquete contiene campos no admitidos.');
-    if(p.schema!=='argos-pack/v1'||!/^pack-[a-z0-9-]{1,60}$/.test(p.id||'')) errores.push('Esquema o id de paquete inválido.');
-    for(const k of ['titulo','autor'])if(typeof p[k]!=='string'||!p[k].trim()||p[k].length>120)errores.push(`Campo ${k} vacío o demasiado largo.`);
-    if(p.licencia!=='CC-BY-SA-4.0'||!['borrador','revision','publicado'].includes(p.estado))errores.push('Licencia o estado editorial inválido.');
-    if(!p.fuente||typeof p.fuente.referencia!=='string'||!p.fuente.referencia.trim()||typeof p.fuente.edicion!=='string'||!p.fuente.edicion.trim()||typeof p.fuente.url!=='string'||!/^https:\/\//.test(p.fuente.url))errores.push('Falta referencia, edición o URL HTTPS de la fuente.');
-    if(p.estado==='publicado'&&(!p.revision||typeof p.revision.revisor!=='string'||!p.revision.revisor.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(p.revision.fecha||'')))errores.push('Publicar requiere revisión documentada.');
-    if(!Array.isArray(p.casos)||!p.casos.length||p.casos.length>10)return [...errores,'El paquete necesita entre 1 y 10 casos.'];
+    if(!p||typeof p!=='object'||Array.isArray(p)) return [T('El paquete debe ser un objeto JSON.')];
+    if(Object.keys(p).some(k=>!['schema','id','titulo','autor','licencia','estado','fuente','casos','revision'].includes(k)))errores.push(T('El paquete contiene campos no admitidos.'));
+    if(p.schema!=='argos-pack/v1'||!/^pack-[a-z0-9-]{1,60}$/.test(p.id||'')) errores.push(T('Esquema o id de paquete inválido.'));
+    for(const k of ['titulo','autor'])if(typeof p[k]!=='string'||!p[k].trim()||p[k].length>120)errores.push(T`Campo ${k} vacío o demasiado largo.`);
+    if(p.licencia!=='CC-BY-SA-4.0'||!['borrador','revision','publicado'].includes(p.estado))errores.push(T('Licencia o estado editorial inválido.'));
+    if(!p.fuente||typeof p.fuente.referencia!=='string'||!p.fuente.referencia.trim()||typeof p.fuente.edicion!=='string'||!p.fuente.edicion.trim()||typeof p.fuente.url!=='string'||!/^https:\/\//.test(p.fuente.url))errores.push(T('Falta referencia, edición o URL HTTPS de la fuente.'));
+    if(p.estado==='publicado'&&(!p.revision||typeof p.revision.revisor!=='string'||!p.revision.revisor.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(p.revision.fecha||'')))errores.push(T('Publicar requiere revisión documentada.'));
+    if(!Array.isArray(p.casos)||!p.casos.length||p.casos.length>10)return [...errores,T('El paquete necesita entre 1 y 10 casos.')];
     for(const c of p.casos){
-      if(!c||typeof c!=='object'){errores.push('Caso inválido.');continue;}
-      if(!/^pack-[a-z0-9-]{1,60}$/.test(c.id||'')||typeof c.titulo!=='string'||!c.titulo.trim()||typeof c.brief!=='string'||c.brief.length<30||c.brief.length>10000)errores.push('Caso sin id, título o briefing válido.');
-      if(!Array.isArray(c.evidencias)||!c.evidencias.length||c.evidencias.length>10||c.evidencias.some(e=>!e||typeof e.id!=='string'||typeof e.titulo!=='string'||typeof e.texto!=='string'||e.texto.length>20000))errores.push('Evidencias inválidas o demasiado grandes.');
-      if(!Array.isArray(c.preguntas)||c.preguntas.length<6||c.preguntas.length>20){errores.push('Cada caso necesita entre 6 y 20 preguntas.');continue;}
-      if(c.preguntas.some(q=>!q||typeof q!=='object'||(typeof q.q==='string'&&q.q.length>2000)||(typeof q.x==='string'&&q.x.length>5000))) {errores.push('Pregunta inválida o demasiado grande.');continue;}
-      try{errores.push(...engine.validarBanco({rutas:[{id:p.id,nombre:p.titulo,salas:[{id:c.id,nombre:c.titulo,resumen:c.brief,preguntas:c.preguntas}]}],maquinas:[],simulacros:[]}));}catch(e){errores.push('Formato de pregunta inválido.');}
+      if(!c||typeof c!=='object'){errores.push(T('Caso inválido.'));continue;}
+      if(!/^pack-[a-z0-9-]{1,60}$/.test(c.id||'')||typeof c.titulo!=='string'||!c.titulo.trim()||typeof c.brief!=='string'||c.brief.length<30||c.brief.length>10000)errores.push(T('Caso sin id, título o briefing válido.'));
+      if(!Array.isArray(c.evidencias)||!c.evidencias.length||c.evidencias.length>10||c.evidencias.some(e=>!e||typeof e.id!=='string'||typeof e.titulo!=='string'||typeof e.texto!=='string'||e.texto.length>20000))errores.push(T('Evidencias inválidas o demasiado grandes.'));
+      if(!Array.isArray(c.preguntas)||c.preguntas.length<6||c.preguntas.length>20){errores.push(T('Cada caso necesita entre 6 y 20 preguntas.'));continue;}
+      if(c.preguntas.some(q=>!q||typeof q!=='object'||(typeof q.q==='string'&&q.q.length>2000)||(typeof q.x==='string'&&q.x.length>5000))) {errores.push(T('Pregunta inválida o demasiado grande.'));continue;}
+      try{errores.push(...engine.validarBanco({rutas:[{id:p.id,nombre:p.titulo,salas:[{id:c.id,nombre:c.titulo,resumen:c.brief,preguntas:c.preguntas}]}],maquinas:[],simulacros:[]}));}catch(e){errores.push(T('Formato de pregunta inválido.'));}
     }
     const ids=p.casos.flatMap(c=>c&&typeof c==='object'?[c.id,...(Array.isArray(c.preguntas)?c.preguntas.map(q=>q?.id):[])]:[]);
-    if(new Set(ids).size!==ids.length)errores.push('Ids repetidos entre casos o preguntas.');
+    if(new Set(ids).size!==ids.length)errores.push(T('Ids repetidos entre casos o preguntas.'));
     return errores;
   }
 
@@ -173,6 +190,6 @@
     for (const id of engine.logrosCumplidos(p, banco, hoy)) p.logros[id] = dia(-1);
     return p;
   }
-  const API = { COMPETENCIAS, estado, competencias, recomendar, evolucion, caso, limpiarBorrador, rubrica, informe, resumenTaller, agregarResumenes, plantillaPack, validarPack, normalizarSemilla, demoShowcase };
+  const API = { idioma, COMPETENCIAS, estado, competencias, recomendar, evolucion, caso, limpiarBorrador, rubrica, informe, resumenTaller, agregarResumenes, plantillaPack, validarPack, normalizarSemilla, demoShowcase };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ArgosAcademy = Object.freeze(API);
 })(typeof window !== 'undefined' ? window : this);

@@ -12,7 +12,7 @@ def main():
     with sync_playwright() as pw:
         for name in os.getenv('ARGOS_BROWSERS', 'chromium').split(','):
             print(f'Iniciando {name}', flush=True)
-            browser = getattr(pw, name).launch(timeout=30000)
+            browser = getattr(pw, name).launch(timeout=30000, executable_path=(os.environ.get("PW_CHROMIUM") if name == "chromium" else None) or None)
             page = browser.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))

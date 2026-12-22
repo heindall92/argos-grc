@@ -30,7 +30,8 @@ const preguntas = [...BANCO.rutas.flatMap((r) => r.salas.flatMap((s) => s.pregun
 for (const [id, r] of Object.entries(editorial.registros)) {
   if (!preguntas.some((q) => q.id === id) || !r.revisor || !/^\d{4}-\d{2}-\d{2}$/.test(r.fecha) || !r.fuente || !r.edicion || !/^https:\/\//.test(r.url)) throw Error(`Revisión editorial incompleta: ${id}`);
 }
-const DATA_JS = 'window.ARGOS_DATA = ' + JSON.stringify({ version: pkg.version, editorial, ...BANCO }).replace(/<\//g, '<\\/') + ';';
+const EN = require('./src/i18n/en.js');
+const DATA_JS = 'window.ARGOS_EN = ' + JSON.stringify(EN).replace(/<\//g, '<\\/') + ';\nwindow.ARGOS_DATA = ' + JSON.stringify({ version: pkg.version, editorial, ...BANCO }).replace(/<\//g, '<\\/') + ';';
 const APP = '(function () {\n\'use strict\';\ntry { Object.freeze(Object.prototype); Object.freeze(Array.prototype); } catch (e) { /* entorno que no lo permite */ }\n'
   + fs.readdirSync(path.join(ROOT, 'src', 'ui')).filter((f) => f.endsWith('.js')).sort().map((f) => `/* ===== ${f} ===== */\n` + src('ui/' + f)).join('\n') + '\n})();';
 const html = src('index.html')

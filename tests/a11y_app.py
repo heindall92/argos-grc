@@ -4,8 +4,10 @@ Uso:  python3 tests/a11y_app.py     (falla si hay alguna infracción; detalle en
 axe-core se inyecta con la CSP desactivada solo en este contexto de prueba; la CSP se prueba en e2e_app.py.
 """
 import json
+import os
 import pathlib
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from playwright.sync_api import sync_playwright
 
@@ -76,31 +78,57 @@ def states(page):
     page.goto(APP + "&demo=showcase#hoy"); page.wait_for_selector("#view h1"); page.add_script_tag(path=str(AXE))
     for v in ["hoy", "inicio", "competencias", "logros"]:
         J(f"{A}.go('{v}')"); yield f"demo/{v}"
+    # 1.5.0: buscador, ficha de pregunta, plan con calendario, sesión a medias e interfaz en inglés
+    page.keyboard.press("Control+k"); yield "buscador/sugerencias"
+    page.fill("#busca-q", "copias"); yield "buscador/resultados"
+    page.fill("#busca-q", "zzzz"); yield "buscador/vacio"
+    page.fill("#busca-q", "op.cont"); page.click('.psearch [data-cat="pregunta"]'); page.press("#busca-q", "Enter"); yield "buscador/ficha"
+    page.keyboard.press("Escape")
+    J(f"{A}.go('plan')"); yield "plan/sin-crear"
+    page.click('#plan-form [type="submit"]'); yield "plan/creado"
+    page.click('[data-act="cal-mes"][data-n="1"]'); yield "plan/mes-siguiente"
+    J(f"{A}.go('hoy')"); yield "hoy/con-plan"
+    page.click('#top [data-act="idioma"]')
+    for v in ["hoy", "rutas", "maquinas", "plan", "perfil", "ayuda", "laboratorio"]:
+        J(f"{A}.go('{v}')"); yield f"en/{v}"
+    J(f"{A}.go('maquina', 'm-copias')"); yield "en/maquina"
+    J(f"{A}.go('perfil')")
+    for a in ["carmesi", "cian", "indigo", "violeta", "verde", "ambar"]:
+        page.click(f'[data-act="acento"][data-v="{a}"]'); J(f"{A}.go('hoy')"); yield f"acento/{a}"
+        J(f"{A}.go('plan')"); yield f"acento/{a}/plan"; J(f"{A}.go('perfil')")
+    page.click('#top [data-act="idioma"]')
     J(f"{A}.go('autores')")
     page.set_input_files("#pack-archivo", files=[{"name": "paquete.json", "mimeType": "application/json", "buffer": b"{}"}]); yield "demo/autores-archivo"
 
 
-def main():
+def auditar(combo):
+    """Una combinación de tema y ancho. Van en procesos aparte: son independientes y así tarda la mitad."""
+    scheme, w, h = combo
     total, report, auditorias = 0, [], 0
     with sync_playwright() as p:
-        b = p.chromium.launch()
-        for scheme in ["light", "dark"]:
-            for w, h in [(1440, 900), (390, 844)]:
-                ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, bypass_csp=True, reduced_motion="reduce")
-                page = ctx.new_page(); page.clock.set_fixed_time("2026-10-05T10:00:00")
-                page.route("**/*", lambda r: r.abort() if r.request.url.startswith("http") else r.continue_())
-                page.goto(APP); page.wait_for_selector("#view h1")
-                page.add_script_tag(path=str(AXE))
-                for name in states(page):
-                    auditorias += 1
-                    page.wait_for_timeout(60)
-                    res = page.evaluate("tags => axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] })", TAGS)
-                    for v in res["violations"]:
-                        n = len(v["nodes"]); total += n
-                        report.append({"tema": scheme, "ancho": w, "estado": name, "regla": v["id"], "nodos": n,
-                                       "ejemplo": v["nodes"][0]["target"], "detalle": v["nodes"][0].get("failureSummary", "")[:300]})
-                ctx.close()
+        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
+        ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, bypass_csp=True, reduced_motion="reduce")
+        page = ctx.new_page(); page.clock.set_fixed_time("2026-10-05T10:00:00")
+        page.route("**/*", lambda r: r.abort() if r.request.url.startswith("http") else r.continue_())
+        page.goto(APP); page.wait_for_selector("#view h1")
+        page.add_script_tag(path=str(AXE))
+        for name in states(page):
+            auditorias += 1
+            page.wait_for_timeout(60)
+            res = page.evaluate("tags => axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] })", TAGS)
+            for v in res["violations"]:
+                n = len(v["nodes"]); total += n
+                report.append({"tema": scheme, "ancho": w, "estado": name, "regla": v["id"], "nodos": n,
+                               "ejemplo": v["nodes"][0]["target"], "detalle": v["nodes"][0].get("failureSummary", "")[:300]})
         b.close()
+    return total, report, auditorias
+
+
+def main():
+    combos = [(s, w, h) for s in ["light", "dark"] for w, h in [(1440, 900), (390, 844)]]
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+        partes = list(pool.map(auditar, combos))
+    total = sum(x[0] for x in partes); report = [r for x in partes for r in x[1]]; auditorias = sum(x[2] for x in partes)
     (OUT / "a11y.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "a11y-summary.json").write_text(json.dumps({"auditorias": auditorias, "nodos_con_infracciones": total, "combinaciones_con_error": len(report), "motor": "chromium", "temas": ["light", "dark"], "anchos": [1440, 390]}, indent=2), encoding="utf-8")
     for r in report:

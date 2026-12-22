@@ -5,6 +5,7 @@ El progreso se carga en localStorage y pasa por el mismo saneador que usa la app
 justifica el progreso se descartan solos.
 """
 import json
+import os
 import pathlib
 
 from playwright.sync_api import sync_playwright
@@ -43,7 +44,7 @@ def progreso():
 def main():
     estado = json.dumps(progreso())
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
         for scheme in ["light", "dark"]:
             ctx = b.new_context(viewport={"width": 1280, "height": 860}, color_scheme=scheme, device_scale_factor=2, reduced_motion="reduce", locale="es-ES")
             pg = ctx.new_page(); pg.clock.set_fixed_time(f"{HOY}T10:30:00")

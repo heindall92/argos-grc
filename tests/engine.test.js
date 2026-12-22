@@ -191,3 +191,23 @@ test('validación del banco: detecta los errores típicos', () => {
   const err = E.validarBanco(malo).join('\n');
   for (const frag of ['id con formato', 'enunciado', 'explicación', 'referencia', 'dificultad', 'opciones repetidas', 'fuera de rango', 'al menos 2 correctas', 'c booleano', 'id repetido', 'al menos 6 preguntas', 'ruta desconocida', 'pide 99', 'tiempo o nota']) assert.match(err, new RegExp(frag), `detecta «${frag}»`);
 });
+
+test('plan de estudio: reparte todo lo pendiente antes de la fecha, sin repetir ni pasarse', () => {
+  const p = { respuestas: {}, salas: { 'ens-1': { mejor: 1 } }, maquinas: {}, simulacros: {} };
+  for (const [examen, dias] of [['2026-10-06', 1], ['2026-10-25', 20], ['2027-03-01', 147]]) {
+    const pl = E.planificar(B, p, { rutas: ['ens'], examen }, '2026-10-05');
+    const ids = Object.values(pl.dias).flat().map((t) => t.tipo + t.id);
+    assert.equal(pl.quedan, dias);
+    assert.equal(ids.length, pl.total); assert.equal(new Set(ids).size, ids.length);
+    assert.ok(!ids.includes('salaens-1'), 'lo superado no se planifica');
+    assert.ok(Object.keys(pl.dias).every((d) => d >= '2026-10-05' && d < examen), examen);
+  }
+  const vencido = E.planificar(B, p, { rutas: ['ens'], examen: '2026-10-01' }, '2026-10-05');
+  assert.ok(vencido.quedan < 0); assert.deepEqual(vencido.dias, {});
+});
+test('fallar una flag le quita un 25 % cada vez, hasta la cuarta parte', () => {
+  const f = { tipo: 'root' };
+  const v = [0, 1, 2, 3, 9].map((n) => E.xpFlag(f, 'Fácil', false, n) / E.xpFlag(f, 'Fácil', false));
+  assert.deepEqual(v.map((x) => Math.round(x * 100)), [100, 75, 50, 25, 25]);
+  assert.ok(E.xpFlag({ tipo: 'user' }, 'Fácil', true, 99) > 0);
+});

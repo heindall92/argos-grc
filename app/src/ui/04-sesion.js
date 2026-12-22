@@ -1,8 +1,8 @@
 /* ---------- Recuperación: el checkpoint y las recompensas se guardan juntos ---------- */
 function copiaSesion(s) {
   if (!s || s.estado !== 'jugando') return null;
-  const { modo, id, titulo, ids, i, seed, resp, comprobada, xpQ, inicio, fin, marcadas } = s;
-  return { v: 1, banco: VERSION, modo, id, titulo, ids, i, seed, resp, comprobada, xpQ, inicio, fin, marcadas };
+  const { modo, id, ids, i, seed, resp, comprobada, xpQ, inicio, fin, marcadas } = s;
+  return { v: 1, banco: VERSION, pestana: PESTANA, modo, id, ids, i, seed, resp, comprobada, xpQ, inicio, fin, marcadas };
 }
 function sanearSesion(raw) {
   if (!isObj(raw) || raw.v !== 1 || raw.banco !== VERSION || !['sala', 'repaso', 'simulacro'].includes(raw.modo)) return null;
@@ -30,18 +30,27 @@ function sanearSesion(raw) {
     }
   }
   if (modo !== 'simulacro' && ids.some((qid, i) => i < raw.i ? comprobada[qid] === undefined : i > raw.i && comprobada[qid] !== undefined)) return null;
-  const titulo = modo === 'sala' ? SALA[id].nombre : modo === 'simulacro' ? SIM[id].nombre : 'Repaso espaciado';
-  return { modo, id, titulo, ids: [...ids], i: raw.i, seed: raw.seed, resp, comprobada, xpQ, xp: Object.values(xpQ).reduce((a, n) => a + n, 0), aciertos: Object.values(comprobada).filter(Boolean).length, inicio: raw.inicio, fin: raw.fin, marcadas: Array.isArray(raw.marcadas) ? [...new Set(raw.marcadas.filter((qid) => ids.includes(qid)))] : [], estado: 'jugando', logros: [] };
+  return { v: 1, banco: VERSION, pestana: str(raw.pestana, 40), modo, id, ids: [...ids], i: raw.i, seed: raw.seed, resp, comprobada, xpQ, xp: Object.values(xpQ).reduce((a, n) => a + n, 0), aciertos: Object.values(comprobada).filter(Boolean).length, inicio: raw.inicio, fin: raw.fin, marcadas: Array.isArray(raw.marcadas) ? [...new Set(raw.marcadas.filter((qid) => ids.includes(qid)))] : [], estado: 'jugando', logros: [] };
 }
 function recuperarSesion() {
+  const s = P.sesion; if (!s) return;
+  // Abierta en otra pestaña (o antes de cerrar el navegador): se pregunta, para no quitársela a quien la está usando
+  if (s.pestana && s.pestana !== PESTANA && !(s.modo === 'simulacro' && s.fin <= Date.now())) {
+    confirmar(T('Tienes una sesión a medias'), textoSesion(s), continuarSesion, T('Continuar aquí')); return;
+  }
+  continuarSesion();
+}
+const textoSesion = (s) => T`${tituloSesion(s)}: pregunta ${s.i + 1} de ${s.ids.length}.` + (s.modo === 'simulacro' ? ' ' + T`El reloj sigue corriendo: quedan ${mmss(s.fin - Date.now())}.` : '');
+const tituloSesion = (s) => (s.modo === 'sala' ? T(SALA[s.id].nombre) : s.modo === 'simulacro' ? T(SIM[s.id].nombre) : T('Repaso espaciado'));
+function continuarSesion() {
   if (!P.sesion) return;
-  ui.sesion = P.sesion;
+  ui.sesion = P.sesion; guardar();
   document.body.style.overflow = 'hidden';
   render();
   if (ui.sesion.modo === 'simulacro') {
-    if (ui.sesion.fin <= Date.now()) { finalizar(); toast('El simulacro venció mientras estabas fuera. Se ha corregido.'); return; }
+    if (ui.sesion.fin <= Date.now()) { finalizar(); toast(T('El simulacro venció mientras estabas fuera. Se ha corregido.')); return; }
     arrancarReloj();
   }
   enfocarPregunta();
-  toast('Sesión recuperada. Continúas donde lo dejaste.');
+  toast(T('Sesión recuperada. Continúas donde lo dejaste.'));
 }
