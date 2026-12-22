@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / "dist" / "index.html").as_uri() + "?test"
 A = "window.__ARGOS__"
 VISTAS = ["hoy", "rutas", "ruta/ens", "maquinas", "maquina/m-copias", "simulacros", "logros", "perfil", "ayuda", "inicio", "plan", "competencias", "laboratorio", "taller", "autores"]
+ANCHOS = [320, 360, 390, 768, 900, 1000, 1100, 1280, 1440]
 LEER = "JSON.parse(localStorage.getItem('argos/v1/progreso'))"
 
 # Texto visible y atributos legibles que no están marcados como contenido en español
@@ -173,22 +174,23 @@ def pestanas_y_anchos(page):
     for en in [False, True]:
         if en:
             page.click('#top [data-act="idioma"]')
-        for w in [320, 360, 390, 768, 900, 1000, 1100, 1280, 1440]:
+        # Una visita por sección y los anchos dentro: Firefox y WebKit limitan los cambios de dirección seguidos
+        for v in VISTAS:
+            ir(page, v)
+            for w, ancho in [(w, False) for w in ANCHOS] + [(320, True)]:
+                # Quien no tiene la fuente de Apple ve otra más ancha: el interletraje lo reproduce en cualquier equipo
+                page.set_viewport_size({"width": w, "height": 860}); page.evaluate("(x) => { document.body.style.letterSpacing = x; }", ".09em" if ancho else "")
+                d = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+                if d > 0:
+                    desborda.append(f"{v}: {d} px a {w} px{' con texto ancho' if ancho else ''} ({'en' if en else 'es'})")
+        page.evaluate("document.body.style.letterSpacing = ''")
+        for w in ANCHOS:
             page.set_viewport_size({"width": w, "height": 860})
-            for v in VISTAS:
-                ir(page, v)
-                d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); desborda += [f"{v}: {d} px a {w} px ({'en' if en else 'es'})"] if d > 0 else []
             fuera = page.evaluate("""() => { const v = [...document.querySelectorAll('.brand, .nav button, .top-end > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
               return v.some((r) => r.right > innerWidth + 1 || r.left < 0) || v.some((r, i) => i && r.left < v[i - 1].right - 1); }""")
             assert not fuera, f"la barra superior se pisa a {w} px ({'en' if en else 'es'})"
             corto = page.evaluate("[...document.querySelectorAll('.tabbar button span')].filter((e) => e.offsetParent && e.offsetWidth > 1 && e.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent)")
             assert not corto, f"pestañas cortadas a {w} px: {corto}"
-        # Quien no tiene la fuente del sistema de Apple ve otra más ancha: con interletraje se comprueba igual en cualquier equipo
-        page.set_viewport_size({"width": 320, "height": 860}); page.evaluate("document.body.style.letterSpacing = '.09em'")
-        for v in VISTAS:
-            ir(page, v)
-            d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); desborda += [f"{v}: {d} px a 320 px con texto ancho ({'en' if en else 'es'})"] if d > 0 else []
-        page.evaluate("document.body.style.letterSpacing = ''")
     assert not desborda, f"vistas más anchas que la pantalla: {desborda}"
     page.set_viewport_size({"width": 1280, "height": 860}); page.click('#top [data-act="idioma"]')
 
@@ -205,7 +207,7 @@ def main():
             for prueba in [idioma, tema_y_acentos, buscador, zona, plan, fuerza_bruta, pestanas_y_anchos]:
                 prueba(page); print(f"  ✔ {name}: {prueba.__name__}", flush=True)
             dos_pestanas(ctx, page); print(f"  ✔ {name}: dos_pestanas", flush=True)
-            assert not errores, errores
+            assert not errores, errores[:5]
             b.close()
 
 
