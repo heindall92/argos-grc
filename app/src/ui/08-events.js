@@ -99,8 +99,14 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 window.addEventListener('hashchange', () => { const h = desdeHash(); if (h.view !== ui.view || h.param !== ui.param) go(h.view, h.param); });
-window.addEventListener('storage', (ev) => {
-  if (ev.key !== KEY_REV || sincronizar() || ui.sesion || ui.modal) return;
+/* Otra pestaña ha guardado. El aviso puede no llegar si el móvil tenía esta congelada, así que también se mira al volver a ella */
+function ponerAlDia() {
+  const antes = REV;
+  if (sincronizar() || REV === antes || ui.sesion || ui.modal) return;
   // Repintar mientras se escribe movería el cursor: se actualiza al salir de esta vista
   if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) render();
-});
+}
+window.addEventListener('storage', (ev) => { if (ev.key === KEY_REV) ponerAlDia(); });
+window.addEventListener('focus', ponerAlDia);
+window.addEventListener('pageshow', ponerAlDia);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ponerAlDia(); });
