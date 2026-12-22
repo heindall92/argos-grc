@@ -43,6 +43,7 @@ Además, desde el 1 de abril de 2025 el CCN solo emite certificados en los curso
 | **Rutas y salas** | 3 rutas (ENS, ISO/IEC 27001 y continuidad de negocio), 19 salas y 190 preguntas. Cada respuesta se explica al momento y cita su fuente exacta. En el ENS, con el texto literal del BOE. |
 | **Máquinas** | 15 casos prácticos al estilo de un CTF (5 fáciles, 5 medias y 5 difíciles), con 75 flags. Analizas evidencias (documentos, registros, tablas) de empresas ficticias y capturas flags de usuario (identificar el problema) y de root (clasificarlo y decidir). |
 | **Simulacros** | 13 exámenes cronometrados: 3 sprints de 10 preguntas, 4 por bloques, 4 completos y 2 retos (las 18 preguntas más difíciles y un maratón de 90). Se corrigen al entregar, con el desglose por sala y la revisión de cada fallo. |
+| **Mi plan** | Pones la fecha de tu examen o auditoría y ARGOS reparte lo que te falta entre los días que quedan: tareas de hoy que se marcan solas y un calendario con lo practicado, los repasos y las tareas. |
 | **Repaso espaciado** | Cada pregunta entra en un sistema de cajas de Leitner. Lo que fallas vuelve hoy y lo que aciertas, en 1, 3, 7, 14 y 30 días. |
 | **Puntos, rangos y logros** | 7 rangos, del «Primer ojo» a «Panoptes» (los cien ojos abiertos), 20 logros, racha diaria y anillos de actividad al estilo Apple. |
 | **Tarjeta para LinkedIn** | Genera una imagen con tu rango y tu progreso, más el texto para publicarla. |
@@ -69,6 +70,14 @@ En ARGOS empiezas con un solo ojo abierto. Cada sala que superas, cada flag que 
   <tr>
     <td><img src="docs/img/ruta-light.png" alt="Ruta ENS con sus siete salas, notas e intentos"></td>
     <td align="center"><img src="docs/img/movil-sala-dark.png" alt="Sala en el móvil, en modo oscuro, con la corrección de una pregunta múltiple" width="300"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/plan-light.png" alt="Mi plan: tareas de hoy y calendario del mes con días practicados, tareas, repasos y la fecha del examen"></td>
+    <td><img src="docs/img/buscador-dark.png" alt="Buscador en modo oscuro con resultados de máquinas, preguntas y salas para «copias»"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/ingles-light.png" alt="Pantalla Hoy con la interfaz en inglés"></td>
+    <td><img src="docs/img/ajustes-dark.png" alt="Ajustes del perfil: apariencia, meta diaria, siete colores de acento, idioma y zona para soltar la copia"></td>
   </tr>
   <tr>
     <td><img src="docs/img/laboratorio-light.png" alt="Aprender, Laboratorio «Un hallazgo defendible»: semilla del caso y evidencias de la política, la cronología, el acta y el registro de datos"></td>
@@ -106,6 +115,15 @@ Las empresas son ficticias: Hespéride Servicios Digitales, el Consorcio Digital
 
 ## Uso
 
+### Novedades de la 1.5
+
+- **La respuesta ya no se adivina por su longitud.** En la 1.4, marcar siempre la opción más larga acertaba el 74 % de las preguntas de respuesta única y el 93 % de las flags, y con ese truco el reto difícil se aprobaba siempre. Se han reescrito opciones en 107 preguntas y 62 flags; ahora acierta el 15 % y el 12 %, por debajo del azar, y no aprueba ningún simulacro. Una prueba impide que vuelva a pasar.
+- **Dos pestañas a la vez sin perder nada.** Antes, la última en guardar borraba lo hecho en la otra.
+- **Las flags se ganan con las evidencias.** Cada intento fallido resta un 25 % de su valor, hasta dejarla en la cuarta parte.
+- **Mi plan**, **buscador** (<kbd>Ctrl</kbd> <kbd>K</kbd>), interfaz en **español e inglés**, claro y oscuro desde la barra, siete colores de acento y zonas para soltar archivos.
+
+Las preguntas y los casos siguen en español: citan normas y el BOE en español, y traducirlos exige una revisión experta.
+
 ### Novedades de la 1.4
 
 Lo nuevo está en **Aprender**, una sección propia en la barra superior y en las pestañas del móvil.
@@ -137,7 +155,8 @@ Tu progreso se guarda solo en ese navegador. En *Perfil → Tus datos* puedes ex
 | <kbd>Intro</kbd> | Comprobar y continuar |
 | <kbd>←</kbd> <kbd>→</kbd> | Pregunta anterior y siguiente en los simulacros |
 | <kbd>Esc</kbd> | Salir de la sala o cerrar un diálogo |
-| <kbd>G</kbd> luego <kbd>H</kbd> <kbd>R</kbd> <kbd>M</kbd> <kbd>S</kbd> <kbd>L</kbd> | Ir a Hoy, Rutas, Máquinas, Simulacros o Logros |
+| <kbd>Ctrl</kbd> <kbd>K</kbd> | Buscar |
+| <kbd>G</kbd> luego <kbd>H</kbd> <kbd>R</kbd> <kbd>M</kbd> <kbd>S</kbd> <kbd>L</kbd> <kbd>T</kbd> | Ir a Hoy, Rutas, Máquinas, Simulacros, Logros o Mi plan |
 
 ## Desarrollo
 
@@ -155,6 +174,7 @@ app/
   data/              banco de preguntas: ens.js, iso27001.js, continuidad.js, maquinas.js, simulacros.js
   src/engine.js      motor sin DOM: corrección, XP, rangos, Leitner, rachas, simulacros, logros y validación
   src/ui/            interfaz en JavaScript sin dependencias (núcleo, iconos, estructura, vistas, jugador, eventos)
+  src/i18n/en.js     textos de la interfaz en inglés (la clave es el texto en español)
   src/styles.css     sistema de diseño: tipografía del sistema, colores semánticos, claro y oscuro
 dist/index.html      la app completa en un fichero autónomo
 tests/               node:test (motor y banco), Playwright (extremo a extremo) y axe-core (accesibilidad)
@@ -164,10 +184,12 @@ tests/               node:test (motor y banco), Playwright (extremo a extremo) y
 
 | Prueba | Comprobaciones | Qué cubre |
 |---|---|---|
-| Motor (`tests/engine.test.js`) | 15 | Corrección de los tres tipos de pregunta, XP, rangos, fechas, cajas de Leitner, rachas, barajado sin sesgo, simulacros, logros y validación. |
-| Banco (`tests/banco.test.js`) | 13 | Integridad del banco, variedad de tipos y dificultades, pistas, fuentes, **citas literales comprobadas contra el BOE** y ausencia de texto de normas ISO o de promesas de certificación. |
+| Motor (`tests/engine.test.js`) | 17 | Corrección de los tres tipos de pregunta, XP, rangos, fechas, cajas de Leitner, rachas, barajado sin sesgo, simulacros, logros y validación. |
+| Banco (`tests/banco.test.js`) | 15 | Integridad del banco, que la longitud de las opciones no delate la respuesta, variedad de tipos y dificultades, pistas, fuentes, **citas literales comprobadas contra el BOE** y ausencia de texto de normas ISO o de promesas de certificación. |
 | Extremo a extremo (`tests/e2e_app.py`) | 98 | Recorre la app en Chromium: salas, repaso, simulacros y tiempo agotado, máquinas con pistas, perfil, tarjeta PNG, exportación e importación de JSON hostil, almacenamiento manipulado, CSP, inyección, atajos y móvil sin desbordes. |
-| Accesibilidad (`tests/a11y_app.py`) | axe-core | WCAG 2.2 A/AA en todas las vistas y estados (también el jugador, los diálogos y los resultados), en claro y oscuro, a 1440 y 390 px. **0 infracciones.** |
+| Interfaz (`tests/e2e_interfaz.py`) | 8 recorridos | Idioma sin textos sin traducir, tema, acentos, buscador, zona para soltar, plan, dos pestañas a la vez, fuerza bruta de flags y anchos de 320 a 1440 px en los dos idiomas. En la CI, en Chromium, Firefox y WebKit. |
+| Traducción (`tests/i18n.test.js`) | 3 | Ningún texto sin traducir ni traducción sobrante. |
+| Accesibilidad (`tests/a11y_app.py`) | 344 estados | WCAG 2.2 A/AA en todas las vistas y estados (también el jugador, los diálogos y los resultados), en claro y oscuro, a 1440 y 390 px. **0 infracciones.** |
 
 La construcción falla si el banco tiene un solo error: ids repetidos, respuestas fuera de rango, explicaciones vacías o simulacros que piden más preguntas de las que hay.
 
@@ -203,5 +225,6 @@ Es un único HTML con **CSP por hashes** y sin peticiones de red (`default-src '
 - **Preguntas, casos prácticos y textos propios:** [CC BY-SA 4.0](LICENSE-CONTENIDO.md).
 - **Citas del RD 311/2022:** proceden del BOE. Los textos legales no están sujetos a derechos de autor (artículo 13 de la Ley de Propiedad Intelectual).
 - **Iconos:** Lucide (ISC).
+- **Componentes de interfaz:** adaptados de Pin UI (MIT). Avisos completos en [NOTICE.md](NOTICE.md).
 
 <p align="center"><img src="docs/assets/readme/pie.svg" alt="" width="100%"></p>

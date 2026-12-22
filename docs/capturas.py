@@ -5,6 +5,7 @@ El progreso se carga en localStorage y pasa por el mismo saneador que usa la app
 justifica el progreso se descartan solos.
 """
 import json
+import os
 import pathlib
 
 from playwright.sync_api import sync_playwright
@@ -43,7 +44,7 @@ def progreso():
 def main():
     estado = json.dumps(progreso())
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
         for scheme in ["light", "dark"]:
             ctx = b.new_context(viewport={"width": 1280, "height": 860}, color_scheme=scheme, device_scale_factor=2, reduced_motion="reduce", locale="es-ES")
             pg = ctx.new_page(); pg.clock.set_fixed_time(f"{HOY}T10:30:00")
@@ -65,6 +66,12 @@ def main():
             J("window.__ARGOS__.go('logros')"); pg.screenshot(path=str(OUT / f"logros-{scheme}.png"))
             J("window.__ARGOS__.go('laboratorio')"); pg.screenshot(path=str(OUT / f"laboratorio-{scheme}.png"))
             J("window.__ARGOS__.go('competencias')"); pg.screenshot(path=str(OUT / f"competencias-{scheme}.png"))
+            J("window.__ARGOS__.go('perfil')"); pg.locator(".acento").first.scroll_into_view_if_needed(); pg.evaluate("scrollBy(0, 320)"); pg.screenshot(path=str(OUT / f"ajustes-{scheme}.png"))
+            J("window.__ARGOS__.go('plan')"); pg.fill('#plan-form [name="examen"]', "2026-10-30"); pg.click('#plan-form [type="submit"]'); pg.wait_for_timeout(3400)
+            pg.screenshot(path=str(OUT / f"plan-{scheme}.png"))
+            J("window.__ARGOS__.go('hoy')"); pg.keyboard.press("Control+k"); pg.fill("#busca-q", "copias"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(200)
+            pg.screenshot(path=str(OUT / f"buscador-{scheme}.png")); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
+            pg.click('#top [data-act="idioma"]'); pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(150); pg.screenshot(path=str(OUT / f"ingles-{scheme}.png")); pg.click('#top [data-act="idioma"]')
             J("window.__ARGOS__.iniciarSimulacro('sim-grc')"); pg.wait_for_timeout(100)
             for _ in range(7):
                 pg.click(".opt >> nth=1"); pg.keyboard.press("ArrowRight")

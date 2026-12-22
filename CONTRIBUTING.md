@@ -8,6 +8,14 @@ ARGOS mejora con cada persona que encuentra una respuesta discutible o propone u
 2. **Nunca preguntas de exámenes reales.** Incumple los acuerdos de confidencialidad de las entidades de certificación y es motivo de rechazo inmediato.
 3. **Fuente verificable.** Cada pregunta lleva su referencia. En el ENS puedes citar literalmente el BOE: las pruebas comprueban que la cita existe tal cual en el texto del real decreto.
 
+## Que la forma no delate la respuesta
+
+Las opciones falsas deben ser errores verosímiles, redactados con el mismo detalle y una longitud parecida a la correcta. Si la buena es siempre la más larga o la única con matices, se acierta sin saber. `tests/banco.test.js` falla si marcar la opción más larga (o la más corta) acierta mucho más que el azar, o si con ese truco se aprueba un simulacro.
+
+## Añadir textos a la interfaz
+
+El español es el texto fuente: escribe `T('Guardar')` o T con plantilla, y añade la traducción en `app/src/i18n/en.js`. `node tests/claves-i18n.js` lista las que faltan.
+
 ## Informar de un error
 
 Abre una incidencia con el id de la pregunta (por ejemplo, `iso-3-02`), qué crees que está mal y la fuente que lo respalda.

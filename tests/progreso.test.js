@@ -62,3 +62,17 @@ test('las fechas importadas deben existir en el calendario', () => {
   assert.equal(run("fecha('2026-13-01')"),'');
   assert.equal(run("fecha('2024-02-29')"),'2024-02-29');
 });
+
+test('el plan, los recientes y los ajustes importados se validan', () => {
+  const run = app();
+  run("P = sanear({v:2, ajustes:{idioma:'<b>',acento:'x\"'}, recientes:['sala:ens-1','sala:ens-1','<img>',3], plan:{examen:'2027-02-30',rutas:['ens']}})");
+  assert.equal(run('P.ajustes.idioma'), 'es'); assert.equal(run('P.ajustes.acento'), 'teal');
+  assert.equal(run('JSON.stringify(P.recientes)'), '["sala:ens-1"]'); assert.equal(run('P.plan'), null);
+  run("P = sanear({v:2, plan:{examen:'2027-02-27',rutas:['ens','constructor'],hoy:{fecha:'2026-12-22',tareas:[{tipo:'sala',id:'ens-1',min:1e9},{tipo:'__proto__',id:'x'},{tipo:'sala',id:'toString'}]}}})");
+  assert.equal(run('JSON.stringify(P.plan)'), '{"rutas":["ens"],"examen":"2027-02-27","hoy":{"fecha":"2026-12-22","tareas":[{"tipo":"sala","id":"ens-1","min":300}]}}');
+});
+test('una sesión de otra pestaña sobrevive a que esta guarde', () => {
+  const run = app();
+  run("iniciarSala('ens-1'); const ajena = { ...safeParse(JSON.stringify(P.sesion)), pestana: 'otra' }; ui.sesion = null; P.sesion = sanearSesion(ajena); guardar(); guardar(); P = sanear(store.get(KEY))");
+  assert.equal(run('P.sesion && P.sesion.pestana'), 'otra');
+});

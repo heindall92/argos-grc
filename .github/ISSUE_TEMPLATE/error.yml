@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: Versión de ARGOS
-      placeholder: "1.4.0"
+      placeholder: "1.5.0"
     validations:
       required: true
   - type: input

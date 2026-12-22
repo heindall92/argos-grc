@@ -3,6 +3,7 @@
 Uso:  python3 tests/e2e_app.py      (sale con código 1 si falla alguna comprobación; capturas en tests/artifacts/)
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -54,7 +55,7 @@ def responder_mal(page, J):
 def main():
     errors = []
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
         ctx = b.new_context(viewport={"width": 1360, "height": 900}, accept_downloads=True, locale="es-ES")
         page = ctx.new_page()
         offline(page)
@@ -220,7 +221,7 @@ def main():
         x0 = J(f"{A}.P.xp")
         page.click(f'[data-act="flag-opt"][data-id="{f0["id"]}"][data-o="{f0["c"]}"]')
         page.click(f'[data-act="flag-enviar"][data-id="{f0["id"]}"]')
-        ok(J(f"{A}.P.xp") - x0 == 15, "Flag de usuario fácil con pista: 30 / 2 = 15 XP")
+        ok(J(f"{A}.P.xp") - x0 == 11, "Flag de usuario fácil con pista y un fallo: 30 / 2 × 0,75 = 11 XP")
         ok(page.locator(f'#flag-{f0["id"]}.captured').count() == 1 and page.locator(f'#flag-{f0["id"]} .explain').count() == 1, "La flag capturada muestra su explicación")
         for f in flags[1:]:
             for c in (f["c"] if f["t"] == "multiple" else [f["c"]]):

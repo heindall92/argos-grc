@@ -3,6 +3,18 @@ const D = window.ARGOS_DATA;
 const E = window.ArgosEngine;
 const A = window.ArgosAcademy;
 const VERSION = D.version;
+/* ---------- Idioma ----------
+ * El español es el texto fuente: T('Rutas') o T con hueco, como en «Faltan ${n} días». En inglés se busca la misma clave en i18n/en.js
+ * (con {0}, {1}… en lugar de los valores). tests/i18n.test.js comprueba que no falte ni sobre ninguna. */
+const EN = window.ARGOS_EN || {};
+let IDIOMA = 'es';
+function T(s, ...v) {
+  const clave = Array.isArray(s) ? s.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x) : s;
+  const texto = IDIOMA === 'en' && Object.hasOwn(EN, clave) ? EN[clave] : clave;
+  return v.length ? texto.replace(/\{(\d)\}/g, (_, i) => v[i] ?? '') : texto;
+}
+const loc = () => (IDIOMA === 'en' ? 'en-GB' : 'es-ES');
+A.idioma(T);
 const IDX = E.indexar(D.rutas);
 const RUTA = Object.fromEntries(D.rutas.map((r) => [r.id, r]));
 const SALA = Object.fromEntries(D.rutas.flatMap((r) => r.salas.map((s) => [s.id, { ...s, ruta: r }])));
@@ -12,13 +24,17 @@ const FLAG = Object.fromEntries(D.maquinas.flatMap((m) => m.flags.map((f) => [f.
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pct = (x) => Math.round((Number(x) || 0) * 100) + ' %';
-const plural = (n, s, p) => `${n.toLocaleString('es-ES')} ${n === 1 ? s : p}`;
+const pct = (x) => Math.round((Number(x) || 0) * 100) + (IDIOMA === 'en' ? '%' : ' %');
+const cifra = (n) => n.toLocaleString(loc());
+const plural = (n, s, p) => `${cifra(n)} ${n === 1 ? T(s) : T(p)}`;
 const hoy = () => E.dia(new Date());
-const fmtFecha = (iso) => { if (!iso) return '—'; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const fmtFecha = (iso) => { if (!iso) return '—'; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }); };
 const iniciales = (n) => String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'A';
 const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 const COLORES = ['teal', 'indigo', 'violet', 'rose', 'amber', 'green'];
+/* Acentos de la interfaz. Los valores, en claro y en oscuro, están en styles.css ([data-accent]) */
+const ACENTOS = [['teal', 'Verde azulado'], ['carmesi', 'Carmesí'], ['cian', 'Cian'], ['indigo', 'Índigo'], ['violeta', 'Violeta'], ['verde', 'Verde'], ['ambar', 'Ámbar']];
+const NOMBRE_COLOR = { teal: 'Verde azulado', indigo: 'Índigo', violet: 'Violeta', rose: 'Rosa', amber: 'Ámbar', green: 'Verde' };
 const RUTA_CLS = { ens: 'ens', iso27001: 'iso', continuidad: 'cont' };
 
 /* ---------- Almacenamiento: localStorage si está disponible; si no, memoria ---------- */
@@ -63,14 +79,16 @@ const fecha = (v) => {
 const okKey = (o, k, set) => Object.prototype.hasOwnProperty.call(o, k) && !BAD_KEYS.has(k) && set.has(k);
 
 function nuevoProgreso() {
-  return { v: PROGRESO_VERSION, perfil: { nombre: '', color: 'teal' }, ajustes: { tema: 'sistema', meta: 100 }, xp: 0, respuestas: {}, salas: {}, maquinas: {}, simulacros: {}, dias: {}, logros: {}, repasosOk: 0, creado: hoy(), sesion: null };
+  return { v: PROGRESO_VERSION, perfil: { nombre: '', color: 'teal' }, ajustes: { tema: 'sistema', meta: 100, idioma: 'es', acento: 'teal' }, plan: null, recientes: [], xp: 0, respuestas: {}, salas: {}, maquinas: {}, simulacros: {}, dias: {}, logros: {}, repasosOk: 0, creado: hoy(), sesion: null };
 }
 function sanear(raw, recuperarSesion = true) {
   const r = isObj(raw) ? raw : {}; const p = nuevoProgreso();
   const pf = isObj(r.perfil) ? r.perfil : {};
   p.perfil = { nombre: str(pf.nombre, 60), color: COLORES.includes(pf.color) ? pf.color : 'teal' };
   const aj = isObj(r.ajustes) ? r.ajustes : {};
-  p.ajustes = { tema: ['sistema', 'claro', 'oscuro'].includes(aj.tema) ? aj.tema : 'sistema', meta: [50, 100, 200].includes(aj.meta) ? aj.meta : 100 };
+  p.ajustes = { tema: ['sistema', 'claro', 'oscuro'].includes(aj.tema) ? aj.tema : 'sistema', meta: [50, 100, 200].includes(aj.meta) ? aj.meta : 100, idioma: ['es', 'en'].includes(aj.idioma) ? aj.idioma : 'es', acento: ACENTOS.some(([a]) => a === aj.acento) ? aj.acento : 'teal' };
+  p.recientes = Array.isArray(r.recientes) ? [...new Set(r.recientes.filter((x) => typeof x === 'string' && /^[a-z]+:[a-z0-9-]{1,40}$/.test(x)))].slice(0, 6) : [];
+  p.plan = sanearPlan(r.plan);
   p.xp = Math.round(num(r.xp, 0, 1e6, 0));
   p.repasosOk = Math.round(num(r.repasosOk, 0, 1e6, 0));
   p.creado = fecha(r.creado) || hoy();
@@ -93,7 +111,8 @@ function sanear(raw, recuperarSesion = true) {
     const fids = new Set(MAQ[k].flags.map((f) => f.id));
     const lista = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && fids.has(x)))] : []);
     const flags = lista(e.flags);
-    p.maquinas[k] = { flags, pistas: lista(e.pistas), intentos: Math.round(num(e.intentos, 0, 1e5, 0)), completada: flags.length === fids.size, fecha: fecha(e.fecha) };
+    p.maquinas[k] = { flags, pistas: lista(e.pistas), intentos: Math.round(num(e.intentos, 0, 1e5, 0)), completada: flags.length === fids.size, fecha: fecha(e.fecha), fallos: {} };
+    if (isObj(e.fallos)) for (const f of fids) if (Object.hasOwn(e.fallos, f)) { const n = Math.round(num(e.fallos[f], 0, 99, 0)); if (n) p.maquinas[k].fallos[f] = n; }
   }
   const simids = new Set(Object.keys(SIM));
   if (isObj(r.simulacros)) for (const k of Object.keys(r.simulacros)) {
@@ -114,15 +133,45 @@ function sanear(raw, recuperarSesion = true) {
   return p;
 }
 
+/* Plan de estudio: rutas elegidas, fecha objetivo y la lista de hoy (se fija por la mañana para que no cambie al ir completándola) */
+function sanearPlan(x) {
+  if (!isObj(x) || !fecha(x.examen) || !Array.isArray(x.rutas)) return null;
+  const rutas = Object.keys(RUTA).filter((r) => x.rutas.includes(r)); if (!rutas.length) return null;
+  const h = isObj(x.hoy) && fecha(x.hoy.fecha) && Array.isArray(x.hoy.tareas) ? { fecha: x.hoy.fecha, tareas: x.hoy.tareas.slice(0, 40).filter((t) => isObj(t) && Object.hasOwn({ sala: SALA, maquina: MAQ, simulacro: SIM }[t.tipo] || {}, t.id)).map((t) => ({ tipo: t.tipo, id: t.id, min: num(t.min, 1, 300, 12) })) } : null;
+  return { rutas, examen: x.examen, hoy: h };
+}
+
+/* ---------- Varias pestañas ----------
+ * Cada escritura cambia una marca. Antes de actuar, la pestaña la compara con la suya: si otra ha escrito, vuelve a leer
+ * el progreso y trabaja sobre él. Antes de la 1.5.0 ganaba la última en escribir y se perdía lo hecho en la otra. */
+const KEY_REV = KEY + '/rev';
+const azar = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const PESTANA = (() => { try { let t = sessionStorage.getItem('argos/pestana'); if (!t) { t = azar(); sessionStorage.setItem('argos/pestana', t); } return t; } catch (e) { return azar(); } })();
+let REV = store.get(KEY_REV);
+function persistir() { REV = azar(); store.set(KEY, P); store.set(KEY_REV, REV); }
+
 function progresoDemo() { store.set(KEY_DIA_DEMO, hoy()); return sanear(A.demoShowcase(D, E, hoy()), false); }
 let P = DEMO_SHOWCASE && (store.get(KEY_DIA_DEMO) !== hoy() || !store.get(KEY)) ? progresoDemo() : sanear(store.get(KEY));
-if (DEMO_SHOWCASE) store.set(KEY, P);
+if (DEMO_SHOWCASE) persistir();
 /* Enlace de taller (?taller=CÓDIGO): con el borrador vacío, el caso del taller se prepara solo.
  * Un borrador con texto nunca se sustituye sin confirmación: el laboratorio ofrece cambiar de caso. */
 const TALLER_URL = (() => { const t = parametro('taller'); return t ? A.normalizarSemilla(str(t, 40)) : null; })();
 const borradorVacio = (b) => !b || Object.entries(b.valores || {}).every(([, x]) => (Array.isArray(x) ? !x.length : !x));
-if (TALLER_URL && P.laboratorio?.seed !== TALLER_URL && borradorVacio(P.laboratorio)) { P.laboratorio = A.limpiarBorrador({ seed: TALLER_URL, valores: {} }); store.set(KEY, P); }
-const guardar = () => { P.sesion = copiaSesion(ui.sesion); store.set(KEY, P); };
+if (TALLER_URL && P.laboratorio?.seed !== TALLER_URL && borradorVacio(P.laboratorio)) { P.laboratorio = A.limpiarBorrador({ seed: TALLER_URL, valores: {} }); persistir(); }
+/* Sin sesión propia, la que esté en curso en otra pestaña se conserva */
+const guardar = () => {
+  if (ui.sesion) P.sesion = copiaSesion(ui.sesion); else if (P.sesion && (!P.sesion.pestana || P.sesion.pestana === PESTANA)) P.sesion = null;
+  persistir();
+};
+/* Devuelve true si la sesión que había aquí ha pasado a otra pestaña o ya no existe */
+function sincronizar() {
+  const rev = store.get(KEY_REV); if (rev === REV) return false;
+  REV = rev; P = sanear(store.get(KEY));
+  if (!ui.sesion || ui.sesion.estado !== 'jugando' || P.sesion?.pestana === PESTANA) return false;
+  ui.sesion = null; ui.modal = null; clearInterval(ui.tick); ui.tick = null; document.body.style.overflow = '';
+  render(); toast(T('Has seguido en otra pestaña, así que esta sesión se ha cerrado aquí. No se pierde nada.'));
+  return true;
+}
 
 /* ---------- Estado de la interfaz ---------- */
 const ui = { view: 'hoy', param: null, sesion: null, evTab: {}, flagSel: {}, flagErr: {}, helpTab: 'como', modal: null, tick: null };
@@ -151,6 +200,8 @@ function revisarLogros() {
   return nuevos;
 }
 function aplicarTema() {
+  IDIOMA = P.ajustes.idioma;
+  document.documentElement.lang = IDIOMA; document.documentElement.setAttribute('data-accent', P.ajustes.acento);
   const t = P.ajustes.tema; const el = document.documentElement;
   if (t === 'claro') el.setAttribute('data-theme', 'light'); else if (t === 'oscuro') el.setAttribute('data-theme', 'dark'); else el.removeAttribute('data-theme');
 }

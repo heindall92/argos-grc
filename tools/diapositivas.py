@@ -12,6 +12,7 @@ hashes de su propio script y estilo, como la app.
 import base64
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -71,7 +72,7 @@ def construir(comprobar=False):
 def pdf():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
         pg = b.new_page(viewport={"width": 1920, "height": 1080})
         errores = []
         pg.on("console", lambda m: m.type == "error" and errores.append(m.text))

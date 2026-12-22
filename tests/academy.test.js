@@ -27,8 +27,9 @@ test('las variantes son reproducibles y la rúbrica distingue RTO, RPO y falta d
   const tipos=new Set();
   for(let i=0;i<30;i++){
     const c=A.caso('taller-'+i); tipos.add(c.foco); assert.deepEqual(c,A.caso('taller-'+i));
-    const v={foco:c.foco,criterio:c.foco==='rto'?'rto':'rpo',evidencias:['E1','E2','E3','E4'],clasificacion:c.foco==='evidencia'?'insuficiente':'desviacion',accion:c.foco==='rto'?'recuperacion':c.foco==='rpo'?'copias':'registro'};
+    const v={foco:c.foco,criterio:c.foco==='rto'?'rto':'rpo',evidencias:c.foco==='rto'?['E1','E2','E3']:['E1','E2','E4'],clasificacion:c.foco==='evidencia'?'insuficiente':'desviacion',accion:c.foco==='rto'?'recuperacion':c.foco==='rpo'?'copias':'registro'};
     assert.equal(A.rubrica(c,v).puntos,4);
+    assert.equal(A.rubrica(c,{...v,evidencias:['E1','E2','E3','E4']}).puntos,3,'marcar todas las evidencias no es seleccionar');
     assert.equal(A.rubrica(c,{}).puntos,0);
     assert.equal(A.rubrica(c,v).textosCompletos,false,'el acierto estructurado no valida las justificaciones');
   }
