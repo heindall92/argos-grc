@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d2JGDwoCyiafSkN7J5ZWj/ybQtFzpunCaGtvMRjMrrE=' 'sha256-9Z25Iky7rdeeJTnt/T4bnCE3wnnMRV8XlPUOuA1YbEA=' 'sha256-tdn7/wByH++q/WbySfpkSjadEK4Jk70NoWWfGr53AXg=' 'sha256-70hqXuhfYTdUZ8VTK13ptSrciqnqwrRlXHWO9qooGVI='; style-src 'sha256-HZGefqW1o/LlTbLAnMvEQeEequ580osXA2py98RaknM='; style-src-attr 'unsafe-inline'; font-src 'none'; img-src data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d2JGDwoCyiafSkN7J5ZWj/ybQtFzpunCaGtvMRjMrrE=' 'sha256-9Z25Iky7rdeeJTnt/T4bnCE3wnnMRV8XlPUOuA1YbEA=' 'sha256-tdn7/wByH++q/WbySfpkSjadEK4Jk70NoWWfGr53AXg=' 'sha256-70hqXuhfYTdUZ8VTK13ptSrciqnqwrRlXHWO9qooGVI='; style-src 'sha256-dQOpvz7irrsROSFXT7x0XtDLihY2cay9q4VsXX9P29I='; style-src-attr 'unsafe-inline'; font-src 'none'; img-src data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -575,6 +575,8 @@ button.chip { cursor: pointer; }
 #main :is(h1, h2, h3) { overflow-wrap: break-word; }
 /* Cada pestaña de abajo ocupa lo que pide su texto: así caben «Simulacros» y «Mock exams» también con fuentes anchas */
 @media (min-width: 350px) and (max-width: 899px) { .tabbar { grid-template-columns: repeat(6, auto); } }
+/* WebKit no recalcula el ancho de una leyenda al estrechar la ventana, ni con porcentajes: el tope va en vw */
+.academy-form legend, .plan-form legend { max-width: calc(100vw - 112px); }
 
 </style>
 </head>

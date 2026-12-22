@@ -551,3 +551,5 @@ button.chip { cursor: pointer; }
 #main :is(h1, h2, h3) { overflow-wrap: break-word; }
 /* Cada pestaña de abajo ocupa lo que pide su texto: así caben «Simulacros» y «Mock exams» también con fuentes anchas */
 @media (min-width: 350px) and (max-width: 899px) { .tabbar { grid-template-columns: repeat(6, auto); } }
+/* WebKit no recalcula el ancho de una leyenda al estrechar la ventana, ni con porcentajes: el tope va en vw */
+.academy-form legend, .plan-form legend { max-width: calc(100vw - 112px); }

@@ -3,6 +3,7 @@
 ## 1.5.1 · diciembre de 2026
 
 - **Las máquinas y el laboratorio se salían 7 u 8 px a 320 px de ancho** con fuentes más anchas que la de Apple, como la de Ubuntu. Con el texto ampliado pasaba también en Competencias y en el pie del Perfil en inglés. Los botones y títulos largos ocupan ahora dos líneas.
+- **En Safari, el laboratorio se ensanchaba al estrechar la ventana** o girar la pantalla con el texto ampliado.
 - **En la barra inferior del móvil, «Mock exams» salía cortado** en inglés a 360 px con esas mismas fuentes. Cada pestaña ocupa ahora lo que pide su texto.
 - Las pruebas de anchura repiten el recorrido a 320 px con el texto ensanchado, para que no dependan de las fuentes de cada equipo.
 
