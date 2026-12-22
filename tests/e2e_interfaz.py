@@ -140,7 +140,7 @@ def plan(page):
 
 def dos_pestanas(ctx, page):
     page.evaluate("localStorage.clear()"); page.reload(); page.wait_for_selector("#view h1")
-    page.evaluate(f"{A}.iniciarSala('ens-1')"); page.evaluate("() => { window.avisos = 0; addEventListener('storage', () => { avisos++; }); }")
+    page.evaluate(f"{A}.iniciarSala('ens-1')")
     otra = ctx.new_page(); otra.goto(URL); otra.wait_for_selector("#modal .dialog")
     assert "sesión a medias" in otra.inner_text("#modal"), "la segunda pestaña pregunta en vez de quitarle la sala a la primera"
     otra.keyboard.press("Escape")
@@ -153,8 +153,10 @@ def dos_pestanas(ctx, page):
     assert s["maquinas"]["m-copias"]["flags"] == [f["id"]] and s["xp"] >= 30 and len(s["respuestas"]) == 1, "se conserva lo hecho en las dos"
     # Continuar en la segunda cierra la sesión en la primera, sin perder la respuesta ya comprobada
     otra.evaluate(f"{A}.go('hoy')"); otra.click('[data-act="continuar-sesion"]'); assert otra.locator('[data-act="p-next"]').is_visible()
-    otra.wait_for_timeout(300); print("    avisos de la otra pestaña:", page.evaluate("avisos"), page.evaluate("[document.hidden, document.hasFocus(), JSON.parse(localStorage.getItem('argos/v1/progreso')).sesion?.pestana, sessionStorage.getItem('argos/pestana'), localStorage.getItem('argos/v1/progreso/rev')]"), otra.evaluate("[sessionStorage.getItem('argos/pestana'), localStorage.getItem('argos/v1/progreso/rev')]"), flush=True)
-    page.bring_to_front(); espera(page, f"{A}.ui.sesion === null"); assert page.locator("#player").is_hidden()
+    # El WebKit de Playwright comparte los datos pero no entrega el evento «storage» entre pestañas: ahí se prueba la vuelta a la pestaña
+    if ctx.browser.browser_type.name == "webkit":
+        page.evaluate("dispatchEvent(new Event('focus'))")
+    espera(page, f"{A}.ui.sesion === null"); assert page.locator("#player").is_hidden()
     otra.bring_to_front(); otra.click('[data-act="p-next"]'); assert otra.evaluate(LEER + ".sesion.i") == 1
     # Una pestaña congelada no recibe el aviso: se pone al día al volver a ella
     otra.close(); page.evaluate(f"{A}.go('hoy')")
