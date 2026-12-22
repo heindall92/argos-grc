@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / "dist" / "index.html").as_uri() + "?test"
 A = "window.__ARGOS__"
 VISTAS = ["hoy", "rutas", "ruta/ens", "maquinas", "maquina/m-copias", "simulacros", "logros", "perfil", "ayuda", "inicio", "plan", "competencias", "laboratorio", "taller", "autores"]
+ANCHOS = [320, 360, 390, 768, 900, 1000, 1100, 1280, 1440]
 LEER = "JSON.parse(localStorage.getItem('argos/v1/progreso'))"
 
 # Texto visible y atributos legibles que no están marcados como contenido en español
@@ -152,9 +153,15 @@ def dos_pestanas(ctx, page):
     assert s["maquinas"]["m-copias"]["flags"] == [f["id"]] and s["xp"] >= 30 and len(s["respuestas"]) == 1, "se conserva lo hecho en las dos"
     # Continuar en la segunda cierra la sesión en la primera, sin perder la respuesta ya comprobada
     otra.evaluate(f"{A}.go('hoy')"); otra.click('[data-act="continuar-sesion"]'); assert otra.locator('[data-act="p-next"]').is_visible()
+    # El WebKit de Playwright comparte los datos pero no entrega el evento «storage» entre pestañas: ahí se prueba la vuelta a la pestaña
+    if ctx.browser.browser_type.name == "webkit":
+        page.evaluate("dispatchEvent(new Event('focus'))")
     espera(page, f"{A}.ui.sesion === null"); assert page.locator("#player").is_hidden()
-    otra.click('[data-act="p-next"]'); assert otra.evaluate(LEER + ".sesion.i") == 1
-    otra.close()
+    otra.bring_to_front(); otra.click('[data-act="p-next"]'); assert otra.evaluate(LEER + ".sesion.i") == 1
+    # Una pestaña congelada no recibe el aviso: se pone al día al volver a ella
+    otra.close(); page.evaluate(f"{A}.go('hoy')")
+    page.evaluate("""() => { const k = 'argos/v1/progreso', p = JSON.parse(localStorage.getItem(k)); p.xp = 4321; localStorage.setItem(k, JSON.stringify(p)); localStorage.setItem(k + '/rev', 'otra'); dispatchEvent(new Event('focus')); }""")
+    assert page.evaluate(f"{A}.P.xp") == 4321 and "4321" in page.inner_text("#top").replace(".", ""), "al volver a la pestaña se ve lo último guardado"
 
 
 def fuerza_bruta(page):
@@ -165,23 +172,38 @@ def fuerza_bruta(page):
     assert page.evaluate(f"{A}.P.xp") == 15, "probar las cuatro opciones deja la flag de 60 XP en 15"
 
 
+def ancho_pintado(page, w):
+    """Cambia el ancho y espera a que se pinte: antes, Chromium puede dar medidas intermedias que nadie llega a ver."""
+    page.set_viewport_size({"width": w, "height": 860})
+    page.evaluate("() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))")
+
+
 def pestanas_y_anchos(page):
     ir(page, "hoy"); page.click('.nav [data-view="logros"]')
     x = page.evaluate("[...document.querySelectorAll('.nav .pltabs i')].map((i) => Math.round(new DOMMatrix(i.style.transform).e - document.querySelector('.nav [aria-current]').offsetLeft))")
     assert x == [0, 0], f"las gotas acaban bajo la pestaña activa: {x}"
+    desborda = []
     for en in [False, True]:
         if en:
             page.click('#top [data-act="idioma"]')
-        for w in [320, 360, 390, 768, 900, 1000, 1100, 1280, 1440]:
-            page.set_viewport_size({"width": w, "height": 860})
-            for v in VISTAS:
-                ir(page, v)
-                d = page.evaluate("document.documentElement.scrollWidth - innerWidth"); assert d <= 0, f"{v} desborda {d} px a {w} px ({'en' if en else 'es'})"
+        # Una visita por sección y los anchos dentro: Firefox y WebKit limitan los cambios de dirección seguidos
+        for v in VISTAS:
+            ir(page, v)
+            for w, ancho in [(w, False) for w in ANCHOS] + [(320, True)]:
+                # Quien no tiene la fuente de Apple ve otra más ancha: el interletraje lo reproduce en cualquier equipo
+                ancho_pintado(page, w); page.evaluate("(x) => { document.body.style.letterSpacing = x; }", ".09em" if ancho else "")
+                d = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+                if d > 0:
+                    desborda.append(f"{v}: {d} px a {w} px{' con texto ancho' if ancho else ''} ({'en' if en else 'es'})")
+        page.evaluate("document.body.style.letterSpacing = ''")
+        for w in ANCHOS:
+            ancho_pintado(page, w)
             fuera = page.evaluate("""() => { const v = [...document.querySelectorAll('.brand, .nav button, .top-end > *')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
               return v.some((r) => r.right > innerWidth + 1 || r.left < 0) || v.some((r, i) => i && r.left < v[i - 1].right - 1); }""")
             assert not fuera, f"la barra superior se pisa a {w} px ({'en' if en else 'es'})"
             corto = page.evaluate("[...document.querySelectorAll('.tabbar button span')].filter((e) => e.offsetParent && e.offsetWidth > 1 && e.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent)")
             assert not corto, f"pestañas cortadas a {w} px: {corto}"
+    assert not desborda, f"vistas más anchas que la pantalla: {desborda}"
     page.set_viewport_size({"width": 1280, "height": 860}); page.click('#top [data-act="idioma"]')
 
 
@@ -197,7 +219,7 @@ def main():
             for prueba in [idioma, tema_y_acentos, buscador, zona, plan, fuerza_bruta, pestanas_y_anchos]:
                 prueba(page); print(f"  ✔ {name}: {prueba.__name__}", flush=True)
             dos_pestanas(ctx, page); print(f"  ✔ {name}: dos_pestanas", flush=True)
-            assert not errores, errores
+            assert not errores, errores[:5]
             b.close()
 
 
